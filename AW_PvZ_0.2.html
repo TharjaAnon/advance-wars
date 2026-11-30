@@ -1,0 +1,2487 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <title>AW × PvZ 0.2</title>
+  <style>
+    :root {
+      --bg: #101218;
+      --panel: #1a1e2c;
+      --panel-2: #252a3c;
+      --ink: #f3ead8;
+      --muted: #9aa3b8;
+      --gold: #e8b84a;
+      --orange: #e07020;
+      --gold-dim: #8a7430;
+      --blue: #4a7dff;
+      --red: #e0564c;
+      --ok: #6ecf7a;
+      --line: #31384e;
+      --shadow: rgba(0,0,0,.45);
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      margin: 0; padding: 0; height: 100%;
+      background: var(--bg); color: var(--ink);
+      font-family: "Trebuchet MS", "Segoe UI", system-ui, sans-serif;
+      overflow: hidden;
+      overscroll-behavior: none;
+    }
+    #app {
+      height: 100dvh; height: 100vh;
+      display: flex; flex-direction: column;
+      padding: env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left);
+    }
+    #topbar {
+      flex: 0 0 auto;
+      display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+      padding: 6px 10px 4px;
+      background: linear-gradient(#2a241c, #1a1612);
+      border-bottom: 1px solid var(--line);
+    }
+    #brand {
+      font-family: Palatino, Georgia, serif;
+      font-weight: 700; font-size: 15px; letter-spacing: .04em;
+      white-space: nowrap; margin-right: 4px;
+    }
+    #brand em { color: var(--gold); font-style: normal; }
+    .badge {
+      display: inline-flex; align-items: center; justify-content: center;
+      padding: 3px 8px; border-radius: 4px;
+      font-size: 11px; font-weight: 700; letter-spacing: .08em;
+      text-transform: uppercase;
+    }
+    .badge.attack { background: #6a2a22; color: #ffc9c4; border: 1px solid #a3483e; }
+    .badge.defense { background: #1e3a6d; color: #c9dbff; border: 1px solid #3d66b5; }
+    #objective {
+      flex: 1 1 140px; font-size: 12px; color: var(--muted); min-width: 0;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    #resources {
+      display: flex; align-items: center; gap: 10px; font-size: 13px; font-weight: 700;
+    }
+    #gold { color: var(--gold); }
+    #gold::before { content: "G "; }
+    #wave { color: var(--ink); }
+    .btn {
+      appearance: none; border: 1px solid #4a536c; background: var(--panel-2);
+      color: var(--ink); border-radius: 6px; padding: 6px 10px;
+      font: 700 12px/1 "Trebuchet MS", "Segoe UI", sans-serif;
+      cursor: pointer; min-height: 32px;
+    }
+    .btn:active { transform: translateY(1px); }
+    .btn.on { background: #3a4a2a; border-color: #6a8a4a; color: #d4f0b0; }
+    #stage-wrap {
+      flex: 1 1 auto; min-height: 0;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      padding: 6px 8px 0;
+    }
+    #canvas-frame {
+      position: relative; max-width: 100%; max-height: 100%;
+      box-shadow: 0 8px 28px var(--shadow);
+      border: 2px solid #3a3228; border-radius: 4px; overflow: hidden;
+      background: #3d6a38; width: 100%; height: 100%; flex: 1 1 auto;
+    }
+    #c { display: block; width: 100%; height: 100%; touch-action: none; user-select: none; }
+    #status {
+      flex: 0 0 auto; width: 100%;
+      font-size: 11px; color: var(--muted); padding: 4px 2px 2px;
+      min-height: 1.4em; text-align: center; white-space: nowrap;
+      overflow: hidden; text-overflow: ellipsis;
+    }
+    #cards {
+      flex: 0 0 auto;
+      display: flex; gap: 8px; overflow-x: auto; overflow-y: hidden;
+      padding: 8px 10px calc(10px + env(safe-area-inset-bottom));
+      background: #141824; border-top: 1px solid var(--line);
+      -webkit-overflow-scrolling: touch;
+    }
+    .card {
+      flex: 0 0 auto; width: 68px; height: 96px;
+      position: relative; border-radius: 8px;
+      border: 2px solid #3a4258; background: var(--panel-2);
+      color: var(--ink); cursor: pointer; padding: 6px 4px 4px;
+      display: flex; flex-direction: column; align-items: center; gap: 2px;
+      user-select: none;
+    }
+    .card .glyph {
+      width: 36px; height: 36px; border-radius: 8px;
+      display: flex; align-items: center; justify-content: center;
+      font-weight: 800; font-size: 18px; color: #fff;
+      text-shadow: 0 1px 2px #000; border: 2px solid #d8e4ff;
+      margin-bottom: 2px;
+    }
+    .card .name { font-size: 11px; font-weight: 700; line-height: 1.1; text-align: center; }
+    .card .meta { font-size: 10px; color: var(--gold); font-weight: 700; }
+    .card .sub { font-size: 9px; color: var(--muted); }
+    .card.selected { border-color: var(--gold); box-shadow: 0 0 0 2px #e6c35c66; background: #3a3420; }
+    .card.disabled { opacity: .45; }
+    .card .cd {
+      position: absolute; inset: 0; border-radius: 6px;
+      background: rgba(10,12,18,.62);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 18px; font-weight: 800; color: #fff;
+      pointer-events: none;
+    }
+    #overlay {
+      position: fixed; inset: 0; display: none;
+      align-items: center; justify-content: center;
+      background: rgba(8,10,16,.72); z-index: 20; padding: 20px;
+    }
+    #overlay.show { display: flex; }
+    #modal {
+      background: var(--panel); border: 1px solid #4a536c; border-radius: 12px;
+      padding: 22px 22px 18px; max-width: 360px; width: 100%;
+      text-align: center; box-shadow: 0 12px 40px #000a;
+    }
+    #modal h2 { font-family: Palatino, Georgia, serif; margin: 0 0 8px; font-size: 28px; }
+    #modal p { margin: 0 0 16px; color: var(--muted); font-size: 14px; line-height: 1.4; }
+    #modal .row { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; }
+    #help {
+      position: fixed; inset: 0; display: none; z-index: 25;
+      background: rgba(8,10,16,.8); padding: 20px; overflow: auto;
+      align-items: center; justify-content: center;
+    }
+    #help.show { display: flex; }
+    #help .sheet {
+      background: var(--panel); border: 1px solid #4a536c; border-radius: 12px;
+      padding: 18px 18px 14px; max-width: 420px; width: 100%;
+      font-size: 13px; line-height: 1.45; color: var(--ink);
+    }
+    #help h3 { margin: 0 0 8px; font-family: Palatino, Georgia, serif; }
+    #help ul { margin: 0 0 12px; padding-left: 18px; color: var(--muted); }
+    #toast {
+      position: absolute; left: 50%; top: 14px; transform: translateX(-50%);
+      background: rgba(16,18,28,.88); border: 1px solid var(--gold-dim);
+      color: var(--gold); padding: 6px 12px; border-radius: 6px;
+      font-size: 13px; font-weight: 700; pointer-events: none;
+      opacity: 0; transition: opacity .25s; white-space: nowrap; z-index: 5;
+    }
+    #toast.show { opacity: 1; }
+    @media (max-width: 520px) {
+      .card { width: 60px; height: 90px; }
+      #brand { font-size: 13px; }
+      .btn { padding: 6px 8px; }
+    }
+  </style>
+</head>
+<body>
+  <div id="app">
+    <div id="topbar">
+      <div id="brand">AW <em>×</em> PvZ <span style="opacity:.5;font-size:11px;font-family:sans-serif;">0.2</span></div>
+      <span id="modeBadge" class="badge defense">Defense</span>
+      <div id="objective">Hold HQ</div>
+      <div id="resources">
+        <span id="gold">0</span>
+        <span id="wave">Wave 0/5</span>
+      </div>
+      <button class="btn" id="btnPause" type="button">Pause</button>
+      <button class="btn" id="btnSpeed" type="button">1×</button>
+      <button class="btn" id="btnZoomOut" type="button">−</button>
+      <button class="btn" id="btnZoomIn" type="button">+</button>
+      <button class="btn" id="btnHelp" type="button">?</button>
+      <button class="btn" id="btnNew" type="button">New Stage</button>
+    </div>
+    <div id="stage-wrap">
+      <div id="canvas-frame">
+        <canvas id="c" width="720" height="480"></canvas>
+        <div id="toast"></div>
+      </div>
+      <div id="status">Orange Star vs Blue Moon — tap a card, then a tile on your side to deploy. Drag to pan, pinch or +/− to zoom.</div>
+    </div>
+    <div id="cards"></div>
+  </div>
+  <div id="overlay"><div id="modal"></div></div>
+  <div id="help">
+    <div class="sheet">
+      <h3>How to play — Orange Star vs Blue Moon</h3>
+      <ul>
+        <li><b>Huge map.</b> The grid is for terrain, cities, and deployment only. Units move freely and smoothly. Drag to pan; pinch or use +/− to zoom.</li>
+        <li><b>Deploy:</b> spend funds on a unit card, then tap a highlighted tile on your Orange Star side. Units have costs and cooldowns.</li>
+        <li><b>Funds</b> tick up over time, from captured cities, and from defeats.</li>
+        <li><b>Infantry and Mechs</b> can capture cities (income) and the enemy HQ. Cities also heal your units.</li>
+        <li><b>Attack stages:</b> capture the Blue Moon HQ or rout every defender.</li>
+        <li><b>Defense stages:</b> hold your HQ through all waves. If the enemy captures it, you lose.</li>
+        <li><b>Damage chart:</b> Tanks crush infantry and recon; Mechs and Artillery counter tanks; Anti-Air and Fighters rule the skies; Bombers wreck ground but cannot hit air; Fighters are air-to-air only. Artillery is indirect (range 2–3, cannot hit close).</li>
+        <li><b>Terrain stars</b> cut incoming damage (forest, mountain, city, HQ). Roads are fast but offer no cover. Rivers and seas block ground units.</li>
+        <li><b>No stacking.</b> Ground units never overlap each other. Fliers may pass over ground units but never overlap other fliers. HP is shown as a 1–10 badge.</li>
+      </ul>
+      <div style="text-align:center;"><button class="btn" id="btnHelpClose" type="button">Close</button></div>
+    </div>
+  </div>
+  <script>
+  (function () {
+    "use strict";
+    /* ============================================================
+       SPRITE ADAPTER
+       Advance Wars GBA unit map-sprites and map tiles can be swapped
+       in later without touching simulation. Typical AW GBA map sprites
+       are 16×16 (with facings / idle frames). Set ASSETS.useSprites
+       = true and assign Image objects + atlas rects below.
+       ============================================================ */
+    const ASSETS = {
+      useSprites: false,
+      tileSheet: null,
+      unitSheet: null,
+      tileSize: 16,
+      tiles: {
+        plains:   { x: 0, y: 0, w: 16, h: 16 },
+        road:     { x: 16, y: 0, w: 16, h: 16 },
+        forest:   { x: 32, y: 0, w: 16, h: 16 },
+        mountain: { x: 48, y: 0, w: 16, h: 16 },
+        river:    { x: 64, y: 0, w: 16, h: 16 },
+        sea:      { x: 80, y: 0, w: 16, h: 16 },
+        city:     { x: 96, y: 0, w: 16, h: 16 },
+        hq:       { x: 112, y: 0, w: 16, h: 16 }
+      },
+      units: {
+        infantry: { player: { x: 0, y: 0, w: 16, h: 16 }, enemy: { x: 0, y: 16, w: 16, h: 16 } },
+        mech:     { player: { x: 16, y: 0, w: 16, h: 16 }, enemy: { x: 16, y: 16, w: 16, h: 16 } },
+        recon:    { player: { x: 32, y: 0, w: 16, h: 16 }, enemy: { x: 32, y: 16, w: 16, h: 16 } },
+        tank:     { player: { x: 48, y: 0, w: 16, h: 16 }, enemy: { x: 48, y: 16, w: 16, h: 16 } },
+        mdtank:   { player: { x: 64, y: 0, w: 16, h: 16 }, enemy: { x: 64, y: 16, w: 16, h: 16 } },
+        artillery:{ player: { x: 80, y: 0, w: 16, h: 16 }, enemy: { x: 80, y: 16, w: 16, h: 16 } },
+        antiair:  { player: { x: 96, y: 0, w: 16, h: 16 }, enemy: { x: 96, y: 16, w: 16, h: 16 } },
+        bcopter:  { player: { x: 112, y: 0, w: 16, h: 16 }, enemy: { x: 112, y: 16, w: 16, h: 16 } },
+        fighter:  { player: { x: 128, y: 0, w: 16, h: 16 }, enemy: { x: 128, y: 16, w: 16, h: 16 } },
+        bomber:   { player: { x: 144, y: 0, w: 16, h: 16 }, enemy: { x: 144, y: 16, w: 16, h: 16 } }
+      },
+      drawTile: null,
+      drawUnit: null
+    };
+
+    const COLS = 24;
+    const ROWS = 16;
+    const TILE = 40;
+
+    const T = {
+      PLAINS: 0, ROAD: 1, FOREST: 2, MOUNTAIN: 3,
+      RIVER: 4, SEA: 5, CITY: 6, HQ: 7
+    };
+
+    const TERRAIN = {
+      0: { id: 0, key: "plains",   name: "Plains",   stars: 1, heal: 0, fly: true,  colors: ["#7aab52", "#6d9c48"], cost: { foot: 1, tread: 1, tire: 1, air: 1 } },
+      1: { id: 1, key: "road",     name: "Road",     stars: 0, heal: 0, fly: true,  colors: ["#c4b48a", "#b8a87c"], cost: { foot: 0.8, tread: 0.7, tire: 0.65, air: 1 } },
+      2: { id: 2, key: "forest",   name: "Forest",   stars: 2, heal: 0, fly: true,  colors: ["#2f6a32", "#245427"], cost: { foot: 1.15, tread: 2.0, tire: 2.4, air: 1 } },
+      3: { id: 3, key: "mountain", name: "Mountain", stars: 4, heal: 0, fly: true,  colors: ["#8a7358", "#6f5c46"], cost: { foot: 2.1, air: 1 } },
+      4: { id: 4, key: "river",    name: "River",    stars: 0, heal: 0, fly: true,  colors: ["#3a8aaa", "#2f7594"], cost: { air: 1 } },
+      5: { id: 5, key: "sea",      name: "Sea",      stars: 0, heal: 0, fly: true,  colors: ["#2a5e92", "#234e7a"], cost: { air: 1 } },
+      6: { id: 6, key: "city",     name: "City",     stars: 3, heal: 8, fly: true,  colors: ["#b9a57a", "#9e8c68"], cost: { foot: 1, tread: 1, tire: 1, air: 1 } },
+      7: { id: 7, key: "hq",       name: "HQ",       stars: 4, heal: 10, fly: true, colors: ["#c9a227", "#9a7a18"], cost: { foot: 1, tread: 1, tire: 1, air: 1 } }
+    };
+
+    const TEAM = { PLAYER: "player", ENEMY: "enemy" };
+    const TEAM_NAME = { player: "Orange Star", enemy: "Blue Moon" };
+    const TEAM_COL = { player: "#e07020", enemy: "#2c6bc0" };
+
+    const CLASSES = {
+      infantry: {
+        id: "infantry", name: "Infantry", letter: "I", moveType: "foot",
+        hp: 100, mov: 3, rangeMin: 0, rangeMax: 1.15, flying: false,
+        cost: 100, cooldown: 4, cap: 14, capturer: true,
+        canHitAir: false, canHitGround: true, indirect: false,
+        color: "#c4a85a", shape: "square"
+      },
+      mech: {
+        id: "mech", name: "Mech", letter: "M", moveType: "foot",
+        hp: 100, mov: 2, rangeMin: 0, rangeMax: 1.2, flying: false,
+        cost: 300, cooldown: 6, cap: 8, capturer: true,
+        canHitAir: false, canHitGround: true, indirect: false,
+        color: "#7a5a32", shape: "wide"
+      },
+      recon: {
+        id: "recon", name: "Recon", letter: "R", moveType: "tire",
+        hp: 100, mov: 8, rangeMin: 0, rangeMax: 1.15, flying: false,
+        cost: 400, cooldown: 7, cap: 6, capturer: false,
+        canHitAir: false, canHitGround: true, indirect: false,
+        color: "#d4a024", shape: "diamond"
+      },
+      tank: {
+        id: "tank", name: "Tank", letter: "T", moveType: "tread",
+        hp: 100, mov: 6, rangeMin: 0, rangeMax: 1.2, flying: false,
+        cost: 700, cooldown: 10, cap: 8, capturer: false,
+        canHitAir: false, canHitGround: true, indirect: false,
+        color: "#c45a20", shape: "square"
+      },
+      mdtank: {
+        id: "mdtank", name: "Md Tank", letter: "D", moveType: "tread",
+        hp: 100, mov: 5, rangeMin: 0, rangeMax: 1.2, flying: false,
+        cost: 1600, cooldown: 16, cap: 4, capturer: false,
+        canHitAir: false, canHitGround: true, indirect: false,
+        color: "#6a5040", shape: "wide"
+      },
+      artillery: {
+        id: "artillery", name: "Artillery", letter: "A", moveType: "tread",
+        hp: 100, mov: 4, rangeMin: 2.0, rangeMax: 3.35, flying: false,
+        cost: 600, cooldown: 11, cap: 6, capturer: false,
+        canHitAir: false, canHitGround: true, indirect: true,
+        color: "#8a7a40", shape: "circle"
+      },
+      antiair: {
+        id: "antiair", name: "Anti-Air", letter: "N", moveType: "tread",
+        hp: 100, mov: 6, rangeMin: 0, rangeMax: 1.45, flying: false,
+        cost: 800, cooldown: 10, cap: 6, capturer: false,
+        canHitAir: true, canHitGround: true, indirect: false,
+        color: "#5a8a4a", shape: "square"
+      },
+      bcopter: {
+        id: "bcopter", name: "B Copter", letter: "H", moveType: "air",
+        hp: 100, mov: 6, rangeMin: 0, rangeMax: 1.2, flying: true,
+        cost: 900, cooldown: 12, cap: 6, capturer: false,
+        canHitAir: true, canHitGround: true, indirect: false,
+        color: "#9aa0a8", shape: "diamond"
+      },
+      fighter: {
+        id: "fighter", name: "Fighter", letter: "F", moveType: "air",
+        hp: 100, mov: 9, rangeMin: 0, rangeMax: 1.5, flying: true,
+        cost: 2000, cooldown: 18, cap: 4, capturer: false,
+        canHitAir: true, canHitGround: false, indirect: false,
+        color: "#7ec4e8", shape: "diamond"
+      },
+      bomber: {
+        id: "bomber", name: "Bomber", letter: "B", moveType: "air",
+        hp: 100, mov: 7, rangeMin: 0, rangeMax: 1.25, flying: true,
+        cost: 2200, cooldown: 20, cap: 4, capturer: false,
+        canHitAir: false, canHitGround: true, indirect: false,
+        color: "#4a4e58", shape: "wide"
+      }
+    };
+
+    const CARD_ORDER = ["infantry", "mech", "recon", "tank", "mdtank", "artillery", "antiair", "bcopter", "fighter", "bomber"];
+
+    // Visual HP (1-10) base damage at full health, Advance Wars-style matchups.
+    const DAMAGE = {
+      infantry:  { infantry: 5.5, mech: 4.5, recon: 1.2, tank: 0.5, mdtank: 0.1, artillery: 1.5, antiair: 0.5, bcopter: 0.8, fighter: 0, bomber: 0 },
+      mech:      { infantry: 6.5, mech: 5.5, recon: 8.0, tank: 5.5, mdtank: 2.5, artillery: 7.0, antiair: 6.5, bcopter: 1.2, fighter: 0, bomber: 0 },
+      recon:     { infantry: 7.0, mech: 5.5, recon: 4.0, tank: 1.0, mdtank: 0.3, artillery: 4.0, antiair: 1.5, bcopter: 1.0, fighter: 0, bomber: 0 },
+      tank:      { infantry: 7.5, mech: 7.0, recon: 8.5, tank: 5.5, mdtank: 3.0, artillery: 6.5, antiair: 6.0, bcopter: 3.5, fighter: 0, bomber: 0 },
+      mdtank:    { infantry: 9.5, mech: 8.5, recon: 9.5, tank: 7.0, mdtank: 5.5, artillery: 8.5, antiair: 7.5, bcopter: 4.5, fighter: 0, bomber: 0 },
+      artillery: { infantry: 8.0, mech: 7.0, recon: 8.0, tank: 7.0, mdtank: 4.5, artillery: 6.5, antiair: 6.5, bcopter: 0, fighter: 0, bomber: 0 },
+      antiair:   { infantry: 7.5, mech: 6.5, recon: 3.0, tank: 1.5, mdtank: 0.5, artillery: 3.0, antiair: 2.0, bcopter: 10, fighter: 7.0, bomber: 8.5 },
+      bcopter:   { infantry: 7.5, mech: 7.0, recon: 6.0, tank: 2.5, mdtank: 1.2, artillery: 5.5, antiair: 1.0, bcopter: 5.5, fighter: 0.5, bomber: 1.0 },
+      fighter:   { infantry: 0, mech: 0, recon: 0, tank: 0, mdtank: 0, artillery: 0, antiair: 0, bcopter: 10, fighter: 5.5, bomber: 8.5 },
+      bomber:    { infantry: 11, mech: 10, recon: 10, tank: 7.5, mdtank: 5.5, artillery: 8.5, antiair: 7.0, bcopter: 0, fighter: 0, bomber: 0 }
+    };
+
+    const START_GOLD = 1500;
+    const GOLD_PER_SEC = 14;
+    const CITY_INCOME = 9;
+    const HQ_INCOME = 12;
+    const CAPTURE_NEED = 20;
+    const SEIZE_TIME = 2.0;
+    const DEFENSE_WAVES = 8;
+    const MOVE_BASE = 0.28;
+    const FORT_HEAL_EVERY = 2.4;
+    const SPEED_SCALE = 0.28;
+    const ACCEL = 11;
+    const KILL_BOUNTY = 40;
+
+
+        function mulberry32(a) {
+      return function () {
+        let t = a += 0x6D2B79F5;
+        t = Math.imul(t ^ t >>> 15, t | 1);
+        t ^= t + Math.imul(t ^ t >>> 7, t | 61);
+        return ((t ^ t >>> 14) >>> 0) / 4294967296;
+      };
+    }
+    function irand(rng, n) { return Math.floor(rng() * n); }
+    function pick(rng, arr) { return arr[irand(rng, arr.length)]; }
+    function clamp(v, a, b) { return v < a ? a : v > b ? b : v; }
+    function manhattan(ax, ay, bx, by) { return Math.abs(ax - bx) + Math.abs(ay - by); }
+    function inBounds(x, y) { return x >= 0 && y >= 0 && x < COLS && y < ROWS; }
+    const DIRS = [{ x: 1, y: 0 }, { x: -1, y: 0 }, { x: 0, y: 1 }, { x: 0, y: -1 }];
+
+    function triangleMod(atkW, defW) {
+      if (!atkW || !defW) return { atk: 0, hit: 0 };
+      const beats = { sword: "axe", axe: "lance", lance: "sword" };
+      if (beats[atkW] === defW) return { atk: 2, hit: 15 };
+      if (beats[defW] === atkW) return { atk: -2, hit: -15 };
+      return { atk: 0, hit: 0 };
+    }
+
+    const G = {
+      seed: 1,
+      rng: mulberry32(1),
+      mode: "defense",
+      map: [],
+      base: { x: 1, y: 5 },
+      throne: { x: 13, y: 5 },
+      units: [],
+      nextId: 1,
+      gold: START_GOLD,
+      goldAcc: 0,
+      time: 0,
+      paused: false,
+      speed: 1,
+      outcome: null,
+      loseReason: "",
+      winReason: "",
+      selectedCard: null,
+      selectedUnit: null,
+      cardsCd: {},
+      fx: [],
+      flashes: [],
+      wave: 0,
+      wavesTotal: DEFENSE_WAVES,
+      waveQueue: [],
+      nextWaveAt: 3,
+      reinforcementsLeft: 0,
+      nextReinforceAt: 0,
+      seize: { team: null, t: 0, x: 0, y: 0 },
+      banner: { text: "", t: 0 },
+      props: [],
+      flows: null,
+      flowAt: -99,
+      lockOutcome: false,
+      freezeWaves: false,
+      freezeCombat: false
+    };
+
+    function emptyMap(fill) {
+      const m = [];
+      for (let y = 0; y < ROWS; y++) {
+        m[y] = [];
+        for (let x = 0; x < COLS; x++) m[y][x] = fill;
+      }
+      return m;
+    }
+
+    function setTile(m, x, y, t) {
+      if (inBounds(x, y)) m[y][x] = t;
+    }
+
+    function blob(m, rng, cx, cy, n, t, forbid) {
+      let x = cx, y = cy;
+      for (let i = 0; i < n; i++) {
+        if (inBounds(x, y) && (!forbid || !forbid(x, y, m[y][x]))) setTile(m, x, y, t);
+        const d = pick(rng, DIRS);
+        x += d.x; y += d.y;
+      }
+    }
+
+    function carvePath(m, x0, y0, x1, y1) {
+      let x = x0, y = y0;
+      const max = COLS * ROWS;
+      let i = 0;
+      while ((x !== x1 || y !== y1) && i++ < max) {
+        const t = m[y][x];
+        if (t === T.WATER || t === T.WALL || t === T.MOUNTAIN) m[y][x] = T.PLAINS;
+        if (x !== x1 && (y === y1 || (Math.abs(x - x1) >= Math.abs(y - y1)))) x += x1 > x ? 1 : -1;
+        else y += y1 > y ? 1 : -1;
+      }
+      if (inBounds(x1, y1)) {
+        const t = m[y1][x1];
+        if (t === T.WATER || t === T.WALL || t === T.MOUNTAIN) m[y1][x1] = T.PLAINS;
+      }
+    }
+
+    function groundReachable(m, sx, sy, tx, ty) {
+      const seen = new Uint8Array(COLS * ROWS);
+      const q = [[sx, sy]];
+      seen[sy * COLS + sx] = 1;
+      let qi = 0;
+      while (qi < q.length) {
+        const [x, y] = q[qi++];
+        if (x === tx && y === ty) return true;
+        for (const d of DIRS) {
+          const nx = x + d.x, ny = y + d.y;
+          if (!inBounds(nx, ny) || seen[ny * COLS + nx]) continue;
+          const tr = TERRAIN[m[ny][nx]];
+          if (!tr || !tr.cost || tr.cost.foot == null) continue;
+          seen[ny * COLS + nx] = 1;
+          q.push([nx, ny]);
+        }
+      }
+      return false;
+    }
+
+    function generateMap(rng, mode) {
+      const m = emptyMap(T.PLAINS);
+      const spineY = 6 + irand(rng, 5);
+      const riverCol = 10 + irand(rng, 5);
+      const riverW = rng() < 0.4 ? 2 : 1;
+
+      for (let y = 0; y < ROWS; y++) {
+        for (let w = 0; w < riverW; w++) setTile(m, riverCol + w, y, T.RIVER);
+      }
+      if (rng() < 0.55) {
+        const sy = ROWS - 3 - irand(rng, 2);
+        for (let x = riverCol; x < COLS; x++) {
+          if (rng() < 0.85) setTile(m, x, sy, T.SEA);
+          if (rng() < 0.5) setTile(m, x, sy + 1, T.SEA);
+        }
+      }
+
+      function paintRoad(x0, y0, x1, y1) {
+        let x = x0, y = y0, i = 0;
+        while ((x !== x1 || y !== y1) && i++ < COLS * ROWS) {
+          if (m[y][x] === T.RIVER || m[y][x] === T.SEA) m[y][x] = T.ROAD;
+          else if (m[y][x] === T.PLAINS || m[y][x] === T.FOREST) m[y][x] = T.ROAD;
+          if (x !== x1 && (y === y1 || Math.abs(x - x1) >= Math.abs(y - y1))) x += x1 > x ? 1 : -1;
+          else y += y1 > y ? 1 : -1;
+        }
+        if (inBounds(x1, y1) && (m[y1][x1] === T.PLAINS || m[y1][x1] === T.FOREST || m[y1][x1] === T.RIVER || m[y1][x1] === T.SEA))
+          m[y1][x1] = T.ROAD;
+      }
+
+      paintRoad(1, spineY, COLS - 2, spineY);
+      const spurCount = 3 + irand(rng, 3);
+      for (let i = 0; i < spurCount; i++) {
+        const x = 3 + irand(rng, COLS - 6);
+        const y = irand(rng, ROWS);
+        paintRoad(x, spineY, x, y);
+      }
+
+      const bridges = 2 + irand(rng, 2);
+      const usedY = new Set();
+      usedY.add(spineY);
+      for (let w = 0; w <= riverW; w++) setTile(m, riverCol + w, spineY, T.ROAD);
+      for (let i = 0; i < bridges; i++) {
+        let y = 2 + irand(rng, ROWS - 4);
+        let g = 0;
+        while (usedY.has(y) && g++ < 10) y = 2 + irand(rng, ROWS - 4);
+        usedY.add(y);
+        for (let w = -1; w <= riverW; w++) {
+          if (m[y] && m[y][riverCol + w] === T.RIVER) setTile(m, riverCol + w, y, T.ROAD);
+        }
+      }
+
+      const forbidWater = (x, y, cur) => cur === T.RIVER || cur === T.SEA || cur === T.ROAD || cur === T.CITY || cur === T.HQ || x <= 2 || x >= COLS - 3;
+      for (let i = 0; i < 8; i++) {
+        blob(m, rng, 3 + irand(rng, COLS - 6), irand(rng, ROWS), 5 + irand(rng, 8), T.FOREST, forbidWater);
+      }
+      for (let i = 0; i < 3 + irand(rng, 2); i++) {
+        blob(m, rng, 4 + irand(rng, COLS - 8), irand(rng, ROWS), 3 + irand(rng, 5), T.MOUNTAIN, forbidWater);
+      }
+
+      const base = { x: 1, y: clamp(spineY, 2, ROWS - 3) };
+      const throne = { x: COLS - 2, y: clamp(spineY + irand(rng, 3) - 1, 2, ROWS - 3) };
+      paintRoad(base.x, base.y, throne.x, throne.y);
+      setTile(m, base.x, base.y, T.HQ);
+      setTile(m, throne.x, throne.y, T.HQ);
+
+      const props = [
+        { x: base.x, y: base.y, type: "hq", owner: TEAM.PLAYER, cap: 0, capTeam: null },
+        { x: throne.x, y: throne.y, type: "hq", owner: TEAM.ENEMY, cap: 0, capTeam: null }
+      ];
+      const cityCount = 7 + irand(rng, 3);
+      let placed = 0, tries = 0;
+      while (placed < cityCount && tries++ < 80) {
+        const x = 3 + irand(rng, COLS - 6);
+        const y = 1 + irand(rng, ROWS - 2);
+        if (m[y][x] === T.RIVER || m[y][x] === T.SEA || m[y][x] === T.HQ || m[y][x] === T.MOUNTAIN) continue;
+        if (props.some((p) => Math.abs(p.x - x) + Math.abs(p.y - y) < 2)) continue;
+        setTile(m, x, y, T.CITY);
+        let owner = null;
+        if (x <= 5 && rng() < 0.7) owner = TEAM.PLAYER;
+        else if (x >= COLS - 6 && rng() < 0.7) owner = TEAM.ENEMY;
+        else if (x <= 7 && rng() < 0.35) owner = TEAM.PLAYER;
+        else if (x >= COLS - 8 && rng() < 0.35) owner = TEAM.ENEMY;
+        props.push({ x: x, y: y, type: "city", owner: owner, cap: 0, capTeam: null });
+        placed++;
+      }
+
+      for (let y = 0; y < ROWS; y++) {
+        for (let x = 0; x < 3; x++) {
+          if (m[y][x] === T.RIVER || m[y][x] === T.SEA || m[y][x] === T.MOUNTAIN) m[y][x] = T.PLAINS;
+        }
+      }
+      setTile(m, base.x, base.y, T.HQ);
+      setTile(m, throne.x, throne.y, T.HQ);
+
+      if (!groundReachable(m, base.x, base.y, throne.x, throne.y)) {
+        paintRoad(base.x, base.y, throne.x, throne.y);
+        setTile(m, base.x, base.y, T.HQ);
+        setTile(m, throne.x, throne.y, T.HQ);
+      }
+
+      return { map: m, base: base, throne: throne, props: props };
+    }
+
+    function canEnter(unit, terrainId) {
+      const tr = TERRAIN[terrainId];
+      if (!tr) return false;
+      const mt = unit.moveType || moveTypeOf(unit);
+      if (mt === "air") return !!tr.fly;
+      return !!(tr.cost && tr.cost[mt] != null);
+    }
+
+    function moveCost(unit, terrainId) {
+      const tr = TERRAIN[terrainId];
+      const mt = unit.moveType || moveTypeOf(unit);
+      if (!tr || !tr.cost || tr.cost[mt] == null) return 99;
+      return tr.cost[mt];
+    }
+
+    function moveTypeOf(unit) {
+      if (unit.moveType) return unit.moveType;
+      return unit.flying ? "air" : "foot";
+    }
+
+    function dummyMover(type) {
+      return { moveType: type, flying: type === "air" };
+    }
+
+    function tileOf(x, y) {
+      return {
+        x: clamp(Math.floor(x), 0, COLS - 1),
+        y: clamp(Math.floor(y), 0, ROWS - 1)
+      };
+    }
+
+    function tileIdAt(x, y) {
+      const t = tileOf(x, y);
+      return G.map[t.y][t.x];
+    }
+
+    function onTile(u, tx, ty) {
+      return Math.floor(u.x) === tx && Math.floor(u.y) === ty;
+    }
+
+    function visHP(u) {
+      if (!u || u.hp <= 0) return 0;
+      return clamp(Math.ceil(u.hp / 10), 1, 10);
+    }
+
+    function propAt(tx, ty) {
+      const list = G.props || [];
+      for (let i = 0; i < list.length; i++) {
+        if (list[i].x === tx && list[i].y === ty) return list[i];
+      }
+      return null;
+    }
+
+    function ownerAt(x, y) {
+      const t = tileOf(x, y);
+      const p = propAt(t.x, t.y);
+      return p ? p.owner : null;
+    }
+
+    const CLASS_PHYS = {
+      infantry:  { radius: 0.28, mass: 1.0 },
+      mech:      { radius: 0.30, mass: 1.15 },
+      recon:     { radius: 0.32, mass: 1.1 },
+      tank:      { radius: 0.38, mass: 1.7 },
+      mdtank:    { radius: 0.46, mass: 2.4 },
+      artillery: { radius: 0.36, mass: 1.5 },
+      antiair:   { radius: 0.36, mass: 1.5 },
+      bcopter:   { radius: 0.34, mass: 1.1 },
+      fighter:   { radius: 0.36, mass: 1.2 },
+      bomber:    { radius: 0.42, mass: 1.8 }
+    };
+
+    function classRadius(classId) {
+      return (CLASS_PHYS[classId] || CLASS_PHYS.infantry).radius;
+    }
+
+    function continuousRange(c) {
+      if (c.indirect) return { min: 2.0, max: 3.35 };
+      if (c.rangeMin != null && c.rangeMax != null) return { min: c.rangeMin, max: c.rangeMax };
+      return { min: 0, max: 1.15 };
+    }
+
+    const DIRS8 = [
+      { x: 1, y: 0, c: 1 }, { x: -1, y: 0, c: 1 },
+      { x: 0, y: 1, c: 1 }, { x: 0, y: -1, c: 1 },
+      { x: 1, y: 1, c: Math.SQRT2 }, { x: 1, y: -1, c: Math.SQRT2 },
+      { x: -1, y: 1, c: Math.SQRT2 }, { x: -1, y: -1, c: Math.SQRT2 }
+    ];
+
+    /* ---------- spatial hash ---------- */
+    const HASH = {
+      cell: 1,
+      buckets: new Map(),
+      rebuild: function (units) {
+        this.buckets = new Map();
+        const list = units || G.units;
+        for (const u of list) {
+          if (!u.alive) continue;
+          const cx = Math.floor(u.x / this.cell);
+          const cy = Math.floor(u.y / this.cell);
+          const k = cx + 1024 * cy;
+          let b = this.buckets.get(k);
+          if (!b) { b = []; this.buckets.set(k, b); }
+          b.push(u);
+        }
+      },
+      query: function (x, y, r, out) {
+        out.length = 0;
+        const x0 = Math.floor((x - r) / this.cell);
+        const x1 = Math.floor((x + r) / this.cell);
+        const y0 = Math.floor((y - r) / this.cell);
+        const y1 = Math.floor((y + r) / this.cell);
+        for (let cy = y0; cy <= y1; cy++) {
+          for (let cx = x0; cx <= x1; cx++) {
+            const b = this.buckets.get(cx + 1024 * cy);
+            if (!b) continue;
+            for (let i = 0; i < b.length; i++) out.push(b[i]);
+          }
+        }
+        return out;
+      }
+    };
+    const _q = [];
+
+    function overlapsAny(x, y, radius, ignoreId, sameLayerOnly, flying) {
+      HASH.query(x, y, radius + 0.6, _q);
+      for (let i = 0; i < _q.length; i++) {
+        const n = _q[i];
+        if (!n.alive || (ignoreId && n.id === ignoreId)) continue;
+        if (sameLayerOnly && (!!n.flying !== !!flying)) continue;
+        const need = radius + n.radius;
+        const d = Math.hypot(n.x - x, n.y - y);
+        if (d < need - 1e-4) return n;
+      }
+      return null;
+    }
+
+    function circleHitsBlocked(unit, x, y) {
+      const r = unit.radius;
+      if (x < r || y < r || x > COLS - r || y > ROWS - r) return true;
+      const x0 = Math.floor(x - r), x1 = Math.floor(x + r);
+      const y0 = Math.floor(y - r), y1 = Math.floor(y + r);
+      for (let ty = y0; ty <= y1; ty++) {
+        for (let tx = x0; tx <= x1; tx++) {
+          if (!inBounds(tx, ty) || !canEnter(unit, G.map[ty][tx])) {
+            const minx = inBounds(tx, ty) ? tx : (tx < 0 ? -99 : COLS);
+            const miny = inBounds(tx, ty) ? ty : (ty < 0 ? -99 : ROWS);
+            const maxx = inBounds(tx, ty) ? tx + 1 : (tx < 0 ? 0 : COLS + 99);
+            const maxy = inBounds(tx, ty) ? ty + 1 : (ty < 0 ? 0 : ROWS + 99);
+            const cx = clamp(x, minx, maxx);
+            const cy = clamp(y, miny, maxy);
+            const dx = x - cx, dy = y - cy;
+            const d2 = dx * dx + dy * dy;
+            if (d2 < r * r - 1e-8) return true;
+            if (d2 < 1e-12) return true;
+          }
+        }
+      }
+      return false;
+    }
+
+    function pushOutOfTerrain(u) {
+      const r = u.radius;
+      for (let iter = 0; iter < 5; iter++) {
+        let pushed = false;
+        const x0 = Math.floor(u.x - r), x1 = Math.floor(u.x + r);
+        const y0 = Math.floor(u.y - r), y1 = Math.floor(u.y + r);
+        for (let ty = y0; ty <= y1; ty++) {
+          for (let tx = x0; tx <= x1; tx++) {
+            const blocked = !inBounds(tx, ty) || !canEnter(u, G.map[ty][tx]);
+            if (!blocked) continue;
+            const minx = inBounds(tx, ty) ? tx : (tx < 0 ? -100 : COLS);
+            const miny = inBounds(tx, ty) ? ty : (ty < 0 ? -100 : ROWS);
+            const maxx = inBounds(tx, ty) ? tx + 1 : (tx < 0 ? 0 : COLS + 100);
+            const maxy = inBounds(tx, ty) ? ty + 1 : (ty < 0 ? 0 : ROWS + 100);
+            const cx = clamp(u.x, minx, maxx);
+            const cy = clamp(u.y, miny, maxy);
+            let dx = u.x - cx, dy = u.y - cy;
+            let d = Math.hypot(dx, dy);
+            if (d < 1e-8) {
+              const dl = u.x - minx, dr = maxx - u.x, dt = u.y - miny, db = maxy - u.y;
+              const m = Math.min(dl, dr, dt, db);
+              if (m === dl) { dx = -1; dy = 0; }
+              else if (m === dr) { dx = 1; dy = 0; }
+              else if (m === dt) { dx = 0; dy = -1; }
+              else { dx = 0; dy = 1; }
+              d = 0;
+            }
+            const need = r + 0.001;
+            if (d < need) {
+              const inv = 1 / (d || 1);
+              u.x += dx * inv * (need - d);
+              u.y += dy * inv * (need - d);
+              pushed = true;
+            }
+          }
+        }
+        u.x = clamp(u.x, r, COLS - r);
+        u.y = clamp(u.y, r, ROWS - r);
+        if (!pushed) break;
+      }
+    }
+
+    function tryMove(u, dx, dy) {
+      const nx = u.x + dx, ny = u.y + dy;
+      if (!circleHitsBlocked(u, nx, ny)) { u.x = nx; u.y = ny; return; }
+      if (!circleHitsBlocked(u, u.x + dx, u.y)) { u.x += dx; u.vy *= 0.25; return; }
+      if (!circleHitsBlocked(u, u.x, u.y + dy)) { u.y += dy; u.vx *= 0.25; return; }
+      u.vx *= 0.15;
+      u.vy *= 0.15;
+    }
+
+    /* ---------- flow fields ---------- */
+    function buildIntegration(type, goals) {
+      const N = COLS * ROWS;
+      const cost = new Float32Array(N);
+      cost.fill(1e9);
+      const mover = dummyMover(type);
+      const open = [];
+      for (let i = 0; i < goals.length; i++) {
+        const g = goals[i];
+        if (!inBounds(g.x, g.y) || !canEnter(mover, G.map[g.y][g.x])) continue;
+        const idx = g.y * COLS + g.x;
+        if (0 < cost[idx]) { cost[idx] = 0; open.push(idx); }
+      }
+      while (open.length) {
+        let bi = 0;
+        for (let i = 1; i < open.length; i++) if (cost[open[i]] < cost[open[bi]]) bi = i;
+        const cur = open.splice(bi, 1)[0];
+        const x = cur % COLS, y = (cur / COLS) | 0;
+        for (let di = 0; di < DIRS8.length; di++) {
+          const d = DIRS8[di];
+          const nx = x + d.x, ny = y + d.y;
+          if (!inBounds(nx, ny) || !canEnter(mover, G.map[ny][nx])) continue;
+          if (d.c > 1.1 && (!canEnter(mover, G.map[y][nx]) || !canEnter(mover, G.map[ny][x]))) continue;
+          const ni = ny * COLS + nx;
+          const nd = cost[cur] + moveCost(mover, G.map[ny][nx]) * d.c;
+          if (nd < cost[ni]) { cost[ni] = nd; open.push(ni); }
+        }
+      }
+      const fx = new Float32Array(N);
+      const fy = new Float32Array(N);
+      for (let y = 0; y < ROWS; y++) {
+        for (let x = 0; x < COLS; x++) {
+          const i = y * COLS + x;
+          if (cost[i] >= 1e8) continue;
+          let best = cost[i], bx = 0, by = 0;
+          for (let di = 0; di < DIRS8.length; di++) {
+            const d = DIRS8[di];
+            const nx = x + d.x, ny = y + d.y;
+            if (!inBounds(nx, ny) || !canEnter(mover, G.map[ny][nx])) continue;
+            if (d.c > 1.1 && (!canEnter(mover, G.map[y][nx]) || !canEnter(mover, G.map[ny][x]))) continue;
+            const ni = ny * COLS + nx;
+            if (cost[ni] < best) { best = cost[ni]; bx = d.x; by = d.y; }
+          }
+          const len = Math.hypot(bx, by) || 1;
+          fx[i] = bx / len;
+          fy[i] = by / len;
+        }
+      }
+      return { cost: cost, fx: fx, fy: fy, type: type };
+    }
+
+    function uniqueTiles(units) {
+      const seen = new Set();
+      const out = [];
+      for (let i = 0; i < units.length; i++) {
+        const t = tileOf(units[i].x, units[i].y);
+        const k = t.y * COLS + t.x;
+        if (seen.has(k)) continue;
+        seen.add(k);
+        out.push(t);
+      }
+      return out;
+    }
+
+    function rebuildFlows() {
+      const types = ["foot", "tread", "tire", "air"];
+      const enemyTiles = uniqueTiles(living(TEAM.ENEMY));
+      const playerTiles = uniqueTiles(living(TEAM.PLAYER));
+      const base = [{ x: G.base.x, y: G.base.y }];
+      const throne = [{ x: G.throne.x, y: G.throne.y }];
+      G.flows = G.flows || {};
+      for (let i = 0; i < types.length; i++) {
+        const t = types[i];
+        G.flows["huntP:" + t] = buildIntegration(t, enemyTiles.length ? enemyTiles : throne);
+        G.flows["huntE:" + t] = buildIntegration(t, playerTiles.length ? playerTiles : base);
+        G.flows["base:" + t] = buildIntegration(t, base);
+        G.flows["throne:" + t] = buildIntegration(t, throne);
+      }
+      G.flowAt = G.time;
+    }
+
+    function sampleFlow(field, x, y) {
+      if (!field) return { x: 0, y: 0, cost: 1e9 };
+      const gx = x - 0.5, gy = y - 0.5;
+      const x0 = Math.floor(gx), y0 = Math.floor(gy);
+      const tx = gx - x0, ty = gy - y0;
+      let sx = 0, sy = 0, w = 0;
+      for (let iy = 0; iy <= 1; iy++) {
+        for (let ix = 0; ix <= 1; ix++) {
+          const px = x0 + ix, py = y0 + iy;
+          if (!inBounds(px, py)) continue;
+          const i = py * COLS + px;
+          if (field.cost[i] >= 1e8) continue;
+          const wt = (ix ? tx : 1 - tx) * (iy ? ty : 1 - ty);
+          sx += field.fx[i] * wt;
+          sy += field.fy[i] * wt;
+          w += wt;
+        }
+      }
+      const cur = tileOf(x, y);
+      const ci = cur.y * COLS + cur.x;
+      const ccost = field.cost[ci];
+      if (w < 1e-6) return { x: field.fx[ci] || 0, y: field.fy[ci] || 0, cost: ccost };
+      const len = Math.hypot(sx, sy) || 1;
+      return { x: sx / len, y: sy / len, cost: ccost };
+    }
+
+    function hasLOS(u, x1, y1) {
+      const dx = x1 - u.x, dy = y1 - u.y;
+      const dist = Math.hypot(dx, dy);
+      const steps = Math.max(2, Math.ceil(dist * 5));
+      for (let i = 1; i <= steps; i++) {
+        const t = i / steps;
+        const px = u.x + dx * t, py = u.y + dy * t;
+        const tx = Math.floor(px), ty = Math.floor(py);
+        if (!inBounds(tx, ty) || !canEnter(u, G.map[ty][tx])) return false;
+      }
+      return true;
+    }
+
+    /* ---------- units / combat ---------- */
+    function makeUnit(classId, team, x, y, extra) {
+      const c = CLASSES[classId];
+      const phys = CLASS_PHYS[classId] || CLASS_PHYS.infantry;
+      const rng = continuousRange(c);
+      const u = {
+        id: G.nextId++,
+        classId: classId,
+        name: c.name,
+        letter: c.letter,
+        weapon: c.weapon,
+        team: team,
+        x: x, y: y,
+        vx: 0, vy: 0,
+        maxHp: c.hp + ((extra && extra.hp) || 0),
+        hp: 0,
+        atk: c.atk + ((extra && extra.atk) || 0),
+        def: c.def,
+        res: c.res,
+        spd: c.spd,
+        mov: c.mov,
+        rangeMin: rng.min,
+        rangeMax: rng.max,
+        flying: !!c.flying,
+        moveType: c.moveType || (c.flying ? "air" : "foot"),
+        capturer: !!c.capturer,
+        canHitAir: c.canHitAir !== false,
+        canHitGround: c.canHitGround !== false,
+        indirect: !!c.indirect,
+        radius: phys.radius,
+        mass: phys.mass,
+        healAmt: 0,
+        color: c.color,
+        shape: c.shape,
+        alive: true,
+        atkCd: 0.35,
+        healTileAcc: 0,
+        flash: 0,
+        bob: Math.random() * Math.PI * 2,
+        isBoss: !!(extra && extra.boss)
+      };
+      u.hp = u.maxHp;
+      if (u.isBoss) { u.maxHp += 40; u.hp = u.maxHp; u.name = "Ace " + u.name; }
+      return u;
+    }
+
+    function addUnit(u) { G.units.push(u); return u; }
+
+    function living(team) {
+      return G.units.filter((u) => u.alive && (!team || u.team === team));
+    }
+
+    function terrainAt(x, y) {
+      const t = tileOf(x, y);
+      return TERRAIN[G.map[t.y][t.x]];
+    }
+
+    function distU(a, b) { return Math.hypot(a.x - b.x, a.y - b.y); }
+
+    function inAtkRange(u, t) {
+      const d = distU(u, t);
+      return d >= u.rangeMin && d <= u.rangeMax;
+    }
+
+    function hitChance(atk, def) {
+      return 100;
+    }
+
+    function rollHit(pct) { return (Math.random() * 100) < pct; }
+
+    function canTarget(atk, def) {
+      if (!def || !def.alive) return false;
+      if (def.flying && !atk.canHitAir) return false;
+      if (!def.flying && !atk.canHitGround) return false;
+      const row = DAMAGE[atk.classId];
+      if (!row || !(row[def.classId] > 0)) return false;
+      return true;
+    }
+
+    function computeDamage(atk, def) {
+      const row = DAMAGE[atk.classId] || {};
+      const base = row[def.classId] || 0;
+      if (base <= 0) return { dmg: 0, crit: false, effective: false, vis: 0 };
+      const stars = (terrainAt(def.x, def.y).stars || 0);
+      const hpMul = visHP(atk) / 10;
+      let vis = base * hpMul * (1 - stars * 0.08);
+      vis *= 0.9 + Math.random() * 0.2;
+      const effective = (atk.classId === "antiair" || atk.classId === "fighter") && def.flying;
+      const hidden = Math.max(0, Math.round(vis * 10));
+      return { dmg: hidden, crit: false, effective: effective, vis: hidden / 10 };
+    }
+
+    function spawnFx(x, y, text, color) {
+      G.fx.push({
+        x: x * TILE,
+        y: y * TILE - 8,
+        text: text,
+        color: color,
+        t: 0,
+        life: 0.85
+      });
+    }
+
+    function dealDamage(src, dst, result) {
+      dst.hp -= result.dmg;
+      dst.flash = 0.18;
+      if (dst.hp <= 0) {
+        dst.hp = 0;
+        dst.alive = false;
+        spawnFx(dst.x, dst.y, "Defeat", "#ffd089");
+        if (src.team === TEAM.PLAYER) {
+          const bounty = KILL_BOUNTY + (dst.isBoss ? 80 : 0) + Math.floor((CLASSES[dst.classId] || {}).cost || 100) * 0.15;
+          const pay = Math.round(bounty);
+          G.gold += pay;
+          spawnFx(dst.x, dst.y - 0.35, "+" + pay, "#e8b84a");
+        }
+      }
+    }
+
+    function applyStrike(src, dst) {
+      const hit = hitChance(src, dst);
+      if (!rollHit(hit)) {
+        spawnFx(dst.x, dst.y, "Miss", "#c0c4d0");
+        return false;
+      }
+      const result = computeDamage(src, dst);
+      const shown = result.vis != null ? (result.vis >= 1 ? String(Math.round(result.vis * 10) / 10).replace(/\.0$/, "") : "0") : String(result.dmg);
+      const label = result.effective ? shown + "!" : shown;
+      const col = result.crit ? "#ffe56a" : (result.effective ? "#ff9a4a" : (src.team === TEAM.PLAYER ? "#dce8ff" : "#ffb3ad"));
+      spawnFx(dst.x, dst.y, label, col);
+      dealDamage(src, dst, result);
+      return true;
+    }
+
+    function performAttack(src, dst) {
+      applyStrike(src, dst);
+      src.atkCd = atkInterval(src);
+      src.flash = 0.12;
+      G.flashes.push({ x0: src.x, y0: src.y, x1: dst.x, y1: dst.y, t: 0, life: 0.16, team: src.team });
+    }
+
+    function atkInterval(u) {
+      if (u.indirect) return 1.45;
+      if (u.classId === "recon") return 0.85;
+      if (u.classId === "fighter") return 0.9;
+      if (u.classId === "mdtank") return 1.25;
+      return 1.05;
+    }
+
+    function performHeal(src, dst) {
+      const amt = src.healAmt;
+      const before = dst.hp;
+      dst.hp = Math.min(dst.maxHp, dst.hp + amt);
+      const got = dst.hp - before;
+      spawnFx(dst.x, dst.y, "+" + got, "#7dff9a");
+      src.atkCd = 1.25;
+      src.flash = 0.12;
+      G.flashes.push({ x0: src.x, y0: src.y, x1: dst.x, y1: dst.y, t: 0, life: 0.2, team: "heal" });
+    }
+
+    function enemiesOf(u) {
+      return living(u.team === TEAM.PLAYER ? TEAM.ENEMY : TEAM.PLAYER);
+    }
+    function alliesOf(u) {
+      return living(u.team).filter((a) => a.id !== u.id);
+    }
+
+    function maxSpeed(u) {
+      const cost = u.flying ? 1 : Math.max(1, moveCost(u, tileIdAt(u.x, u.y)));
+      return (SPEED_SCALE * u.mov) / cost;
+    }
+
+    function nearestFoe(u) {
+      const foes = enemiesOf(u);
+      let best = null, bestD = 1e9;
+      for (let i = 0; i < foes.length; i++) {
+        if (!canTarget(u, foes[i])) continue;
+        const d = distU(u, foes[i]);
+        if (d < bestD) { bestD = d; best = foes[i]; }
+      }
+      return best;
+    }
+
+    function steerUnit(u) {
+      let desX = 0, desY = 0;
+      const spd = maxSpeed(u);
+      let hold = false;
+
+      if (u.healAmt > 0) {
+        const wounded = alliesOf(u).filter((a) => a.hp < a.maxHp - 1)
+          .sort((a, b) => (a.hp / a.maxHp) - (b.hp / b.maxHp));
+        if (wounded.length) {
+          const t = wounded[0];
+          const d = distU(u, t);
+          if (d <= u.rangeMax) hold = true;
+          else { desX = t.x - u.x; desY = t.y - u.y; }
+        } else {
+          const al = alliesOf(u);
+          const dest = al.length ? al[0] : (u.team === TEAM.PLAYER ? { x: G.base.x + 0.5, y: G.base.y + 0.5 } : { x: G.throne.x + 0.5, y: G.throne.y + 0.5 });
+          const d = Math.hypot(dest.x - u.x, dest.y - u.y);
+          if (d > 1.2) { desX = dest.x - u.x; desY = dest.y - u.y; }
+          else hold = true;
+        }
+      } else {
+        const best = nearestFoe(u);
+        if (u.capturer) {
+          const tt = tileOf(u.x, u.y);
+          const pp = propAt(tt.x, tt.y);
+          if (pp && pp.owner !== u.team) hold = true;
+        }
+        const capGoal = (u.capturer && u.team === TEAM.PLAYER && G.mode === "attack") ? G.throne
+          : (u.capturer && u.team === TEAM.ENEMY && G.mode === "defense") ? G.base
+          : null;
+        const preferCap = !hold && capGoal && (!best || Math.hypot(u.x - (capGoal.x + 0.5), u.y - (capGoal.y + 0.5)) < 5.5 || distU(u, best) > 5);
+        if (hold) {
+          /* stay and capture */
+        } else if (preferCap) {
+          const key = (capGoal === G.throne ? "throne:" : "base:") + moveTypeOf(u);
+          const s = sampleFlow(G.flows && G.flows[key], u.x, u.y);
+          desX = s.x; desY = s.y;
+        } else if (best) {
+          const d = distU(u, best);
+          if (inAtkRange(u, best)) {
+            hold = true;
+          } else if (u.rangeMin > 0.5 && d < u.rangeMin) {
+            desX = u.x - best.x;
+            desY = u.y - best.y;
+          } else if (d < 2.6 && hasLOS(u, best.x, best.y)) {
+            desX = best.x - u.x;
+            desY = best.y - u.y;
+          } else {
+            const key = (u.team === TEAM.PLAYER ? "huntP:" : "huntE:") + moveTypeOf(u);
+            const s = sampleFlow(G.flows && G.flows[key], u.x, u.y);
+            desX = s.x; desY = s.y;
+          }
+        } else if (u.team === TEAM.PLAYER && G.mode === "attack") {
+          const s = sampleFlow(G.flows && G.flows["throne:" + moveTypeOf(u)], u.x, u.y);
+          desX = s.x; desY = s.y;
+        } else if (u.team === TEAM.ENEMY && G.mode === "defense") {
+          const s = sampleFlow(G.flows && G.flows["base:" + moveTypeOf(u)], u.x, u.y);
+          desX = s.x; desY = s.y;
+        } else if (u.team === TEAM.ENEMY && G.mode === "attack") {
+          const s = sampleFlow(G.flows && G.flows["throne:" + moveTypeOf(u)], u.x, u.y);
+          const here = Math.hypot(u.x - (G.throne.x + 0.5), u.y - (G.throne.y + 0.5));
+          if (here > 2.2) { desX = s.x; desY = s.y; }
+          else hold = true;
+        } else {
+          const s = sampleFlow(G.flows && G.flows["base:" + moveTypeOf(u)], u.x, u.y);
+          const here = Math.hypot(u.x - (G.base.x + 0.5), u.y - (G.base.y + 0.5));
+          if (here > 2.2) { desX = s.x; desY = s.y; }
+          else hold = true;
+        }
+      }
+
+      let slow = hold ? 0.08 : 1;
+      HASH.query(u.x, u.y, 1.25, _q);
+      for (let i = 0; i < _q.length; i++) {
+        const n = _q[i];
+        if (n.id === u.id || !n.alive) continue;
+        if (!!n.flying !== !!u.flying) continue;
+        const dx = u.x - n.x, dy = u.y - n.y;
+        const dist = Math.hypot(dx, dy) || 0.0001;
+        const minD = u.radius + n.radius + 0.07;
+        if (dist < minD * 2.1) {
+          const str = (minD * 2.1 - dist) / (minD * 2.1);
+          desX += (dx / dist) * str * 1.55;
+          desY += (dy / dist) * str * 1.55;
+          const fwdx = (Math.abs(desX) + Math.abs(desY) > 1e-6) ? desX : u.vx;
+          const fwdy = (Math.abs(desX) + Math.abs(desY) > 1e-6) ? desY : u.vy;
+          const ahead = fwdx * (n.x - u.x) + fwdy * (n.y - u.y);
+          if (ahead > 0 && dist < minD * 1.55) {
+            slow = Math.min(slow, 0.32 + (dist / (minD * 1.55)) * 0.68);
+          }
+        }
+      }
+
+      const dlen = Math.hypot(desX, desY);
+      if (dlen > 1e-6) {
+        desX = desX / dlen * spd * slow;
+        desY = desY / dlen * spd * slow;
+      } else {
+        desX = 0; desY = 0;
+      }
+      u._desX = desX;
+      u._desY = desY;
+    }
+
+    function separatePair(a, b, iter) {
+      if (!!a.flying !== !!b.flying) return 0;
+      let dx = a.x - b.x, dy = a.y - b.y;
+      let d = Math.hypot(dx, dy);
+      const need = a.radius + b.radius + 0.003;
+      if (d < 1e-8) {
+        const ang = (a.id * 2.399 + iter) % (Math.PI * 2);
+        dx = Math.cos(ang); dy = Math.sin(ang); d = 1e-8;
+      }
+      if (d >= need) return 0;
+      const overlap = need - d;
+      const inv = 1 / d;
+      const nx = dx * inv, ny = dy * inv;
+      const mass = a.mass + b.mass;
+      const wa = b.mass / mass, wb = a.mass / mass;
+      a.x += nx * overlap * wa;
+      a.y += ny * overlap * wa;
+      b.x -= nx * overlap * wb;
+      b.y -= ny * overlap * wb;
+      const rvx = a.vx - b.vx, rvy = a.vy - b.vy;
+      const vn = rvx * nx + rvy * ny;
+      if (vn < 0) {
+        a.vx -= vn * nx * wa;
+        a.vy -= vn * ny * wa;
+        b.vx += vn * nx * wb;
+        b.vy += vn * ny * wb;
+      }
+      return overlap;
+    }
+
+    function resolveOverlaps() {
+      const us = G.units;
+      for (let iter = 0; iter < 10; iter++) {
+        for (let i = 0; i < us.length; i++) {
+          const a = us[i];
+          if (!a.alive) continue;
+          for (let j = i + 1; j < us.length; j++) {
+            const b = us[j];
+            if (b.alive) separatePair(a, b, iter);
+          }
+        }
+        for (let i = 0; i < us.length; i++) {
+          if (us[i].alive) pushOutOfTerrain(us[i]);
+        }
+      }
+    }
+
+    function actCombat(u) {
+      if (u.atkCd > 0) return;
+      if (u.indirect && Math.hypot(u.vx, u.vy) > 0.35) return;
+      const foes = enemiesOf(u);
+      let best = null, bestHp = 1e9;
+      for (let i = 0; i < foes.length; i++) {
+        if (!canTarget(u, foes[i])) continue;
+        if (inAtkRange(u, foes[i]) && foes[i].hp < bestHp) { best = foes[i]; bestHp = foes[i].hp; }
+      }
+      if (best) performAttack(u, best);
+    }
+
+    /* ---------- waves / spawning ---------- */
+    const WAVE_TABLE = [
+      ["infantry", "infantry", "infantry", "infantry", "infantry", "infantry", "recon", "recon"],
+      ["infantry", "infantry", "infantry", "mech", "mech", "recon", "recon", "tank"],
+      ["infantry", "infantry", "mech", "tank", "tank", "artillery", "antiair", "recon", "mech"],
+      ["mech", "mech", "tank", "tank", "mdtank", "artillery", "artillery", "bcopter", "bcopter", "infantry"],
+      ["tank", "tank", "mdtank", "artillery", "antiair", "antiair", "bcopter", "bcopter", "bomber", "mech", "mech"],
+      ["tank", "mdtank", "mdtank", "artillery", "antiair", "fighter", "fighter", "bomber", "bomber", "bcopter", "tank", "mech"],
+      ["infantry", "mech", "tank", "mdtank", "artillery", "antiair", "bcopter", "fighter", "bomber", "tank", "recon", "bomber", "fighter"],
+      ["mdtank", "mdtank", "tank", "tank", "artillery", "antiair", "fighter", "fighter", "bomber", "bomber", "bcopter", "bcopter", "mech", "mech", "infantry"]
+    ];
+
+    const POS_OFFSETS = [
+      [0.5, 0.5], [0.32, 0.5], [0.68, 0.5], [0.5, 0.32], [0.5, 0.68],
+      [0.32, 0.32], [0.68, 0.68], [0.32, 0.68], [0.68, 0.32]
+    ];
+
+    function findFreePos(classId, nearX, nearY, radiusTiles) {
+      const c = CLASSES[classId] || CLASSES.infantry;
+      const dummy = { flying: c.flying, armored: c.armored, radius: classRadius(classId) };
+      const startX = Math.floor(nearX);
+      const startY = Math.floor(nearY);
+      const R = radiusTiles == null ? 8 : radiusTiles;
+      HASH.rebuild(G.units);
+      for (let r = 0; r <= R; r++) {
+        for (let dy = -r; dy <= r; dy++) {
+          for (let dx = -r; dx <= r; dx++) {
+            if (Math.max(Math.abs(dx), Math.abs(dy)) !== r && r > 0) continue;
+            const tx = startX + dx, ty = startY + dy;
+            if (!inBounds(tx, ty) || !canEnter(dummy, G.map[ty][tx])) continue;
+            for (let o = 0; o < POS_OFFSETS.length; o++) {
+              const x = tx + POS_OFFSETS[o][0];
+              const y = ty + POS_OFFSETS[o][1];
+              if (circleHitsBlocked(dummy, x, y)) continue;
+              if (overlapsAny(x, y, dummy.radius, null)) continue;
+              return { x: x, y: y };
+            }
+          }
+        }
+      }
+      return null;
+    }
+
+    function findFree(x, y, classId, radius) {
+      return findFreePos(classId, (x | 0) + 0.5, (y | 0) + 0.5, radius);
+    }
+
+    function trySpawnEnemy(classId, extra) {
+      const c = CLASSES[classId] || CLASSES.infantry;
+      HASH.rebuild(G.units);
+      for (let y = 0; y < ROWS; y++) {
+        for (let x = COLS - 2; x < COLS; x++) {
+          const pos = findFreePos(classId, x + 0.5, y + 0.5, 1);
+          if (!pos) continue;
+          const u = makeUnit(classId, TEAM.ENEMY, pos.x, pos.y, extra);
+          return addUnit(u);
+        }
+      }
+      const fallback = findFreePos(classId, COLS - 1.2, ROWS / 2, 8);
+      if (!fallback) return null;
+      return addUnit(makeUnit(classId, TEAM.ENEMY, fallback.x, fallback.y, extra));
+    }
+
+    function queueWave(n) {
+      G.wave = n;
+      const src = WAVE_TABLE[Math.min(n - 1, WAVE_TABLE.length - 1)].slice();
+      const scale = { hp: (n - 1) * 2, atk: n >= 4 ? 1 : 0 };
+      G.waveQueue = src.map((id, i) => ({
+        classId: id,
+        delay: 0.4 + i * 0.7,
+        extra: (n === DEFENSE_WAVES && i === src.length - 1)
+          ? { boss: id === "mdtank" || id === "bomber", hp: (scale.hp || 0) + 40, atk: scale.atk }
+          : scale
+      }));
+      showBanner("Wave " + n + " / " + G.wavesTotal);
+    }
+
+    function placeAttackDefenders(rng) {
+      const roster = [
+        { id: "tank", x: G.throne.x, y: G.throne.y },
+        { id: "mdtank", near: G.throne },
+        { id: "antiair", near: G.throne },
+        { id: "artillery", near: G.throne },
+        { id: "infantry", near: G.throne },
+        { id: "infantry", near: G.throne },
+        { id: "mech", mid: true },
+        { id: "tank", mid: true },
+        { id: "tank", mid: true },
+        { id: "recon", mid: true },
+        { id: "recon", mid: true },
+        { id: "artillery", mid: true },
+        { id: "bcopter", mid: true },
+        { id: "antiair", mid: true },
+        { id: "infantry", mid: true }
+      ];
+      if (rng() < 0.6) roster.push({ id: "fighter", mid: true });
+      if (rng() < 0.45) roster.push({ id: "bomber", mid: true });
+      for (const r of roster) {
+        let pos = null;
+        if (r.x != null) pos = findFree(r.x, r.y, r.id, 4);
+        else if (r.near) pos = findFree(r.near.x - 1, r.near.y + irand(rng, 3) - 1, r.id, 5);
+        else pos = findFree(8 + irand(rng, 5), irand(rng, ROWS), r.id, 6);
+        if (pos) addUnit(makeUnit(r.id, TEAM.ENEMY, pos.x, pos.y));
+      }
+      G.reinforcementsLeft = 2;
+      G.nextReinforceAt = 22;
+    }
+
+    function deployMaxX() {
+      return G.mode === "defense" ? 4 : 3;
+    }
+
+    function isDeployTile(x, y, classId) {
+      if (!inBounds(x, y)) return false;
+      if (x > deployMaxX()) return false;
+      const c = CLASSES[classId];
+      if (!c) return false;
+      const dummy = { flying: c.flying, armored: c.armored, radius: classRadius(classId) };
+      if (!canEnter(dummy, G.map[y][x])) return false;
+      if (G.map[y][x] === T.HQ) return false;
+      const px = x + 0.5, py = y + 0.5;
+      if (circleHitsBlocked(dummy, px, py)) return false;
+      for (let i = 0; i < G.units.length; i++) {
+        const n = G.units[i];
+        if (!n.alive) continue;
+        if (Math.hypot(n.x - px, n.y - py) < dummy.radius + n.radius - 1e-4) return false;
+      }
+      return true;
+    }
+
+    function countClass(team, classId) {
+      return living(team).filter((u) => u.classId === classId).length;
+    }
+
+    function canAfford(classId) {
+      const c = CLASSES[classId];
+      if (!c) return false;
+      if (G.gold < c.cost) return false;
+      if (G.cardsCd[classId] > 0) return false;
+      if (countClass(TEAM.PLAYER, classId) >= c.cap) return false;
+      return true;
+    }
+
+    function tryDeploy(classId, x, y) {
+      if (G.outcome) return { ok: false, reason: "game over" };
+      if (!canAfford(classId)) return { ok: false, reason: "cannot afford" };
+      if (!isDeployTile(x, y, classId)) return { ok: false, reason: "invalid tile" };
+      const u = addUnit(makeUnit(classId, TEAM.PLAYER, x + 0.5, y + 0.5));
+      G.gold -= CLASSES[classId].cost;
+      G.cardsCd[classId] = CLASSES[classId].cooldown;
+      spawnFx(u.x, u.y, CLASSES[classId].name, "#dce8ff");
+      return { ok: true, unit: u };
+    }
+
+    function unitsOnTile(tx, ty, team, pred) {
+      const out = [];
+      for (const u of G.units) {
+        if (!u.alive) continue;
+        if (team && u.team !== team) continue;
+        if (pred && !pred(u)) continue;
+        if (onTile(u, tx, ty)) out.push(u);
+      }
+      return out;
+    }
+
+    function updateCapture(dt) {
+      const props = G.props || [];
+      G.seize.team = null; G.seize.t = 0;
+      for (const p of props) {
+        const capOs = unitsOnTile(p.x, p.y, TEAM.PLAYER, (u) => u.capturer);
+        const capBm = unitsOnTile(p.x, p.y, TEAM.ENEMY, (u) => u.capturer);
+        const blockedOs = unitsOnTile(p.x, p.y, TEAM.ENEMY).length > 0;
+        const blockedBm = unitsOnTile(p.x, p.y, TEAM.PLAYER).length > 0;
+        let team = null, capper = null;
+        if (capOs.length && !blockedOs && p.owner !== TEAM.PLAYER) { team = TEAM.PLAYER; capper = capOs[0]; }
+        else if (capBm.length && !blockedBm && p.owner !== TEAM.ENEMY) { team = TEAM.ENEMY; capper = capBm[0]; }
+        if (!team) {
+          if (!capOs.length && !capBm.length) p.cap = Math.max(0, p.cap - dt * 1.5);
+          p.capTeam = p.cap > 0 ? p.capTeam : null;
+          continue;
+        }
+        if (p.capTeam && p.capTeam !== team) { p.cap = 0; }
+        p.capTeam = team;
+        p.cap += (visHP(capper) / 10) * 2.2 * dt;
+        if (p.cap >= CAPTURE_NEED) {
+          p.cap = 0; p.capTeam = null; p.owner = team;
+          spawnFx(p.x + 0.5, p.y + 0.5, team === TEAM.PLAYER ? "Captured!" : "Lost!", team === TEAM.PLAYER ? "#e07020" : "#6aa0ff");
+          if (p.type === "hq") {
+            if (team === TEAM.PLAYER && p.x === G.throne.x && p.y === G.throne.y)
+              endGame("win", "Orange Star captured the Blue Moon HQ!");
+            else if (team === TEAM.ENEMY && p.x === G.base.x && p.y === G.base.y)
+              endGame("lose", "Blue Moon captured our HQ...");
+          }
+        }
+        if (p.cap > 0) {
+          G.seize.team = team; G.seize.t = p.cap; G.seize.need = CAPTURE_NEED; G.seize.x = p.x; G.seize.y = p.y;
+        }
+      }
+    }
+
+    function checkRout() {
+      if (G.mode !== "attack" || G.outcome) return;
+      if (living(TEAM.ENEMY).length === 0 && G.reinforcementsLeft <= 0 && !G.waveQueue.length) {
+        endGame("win", "Blue Moon forces routed!");
+      }
+    }
+
+    function checkDefenseWin() {
+      if (G.mode !== "defense" || G.outcome) return;
+      if (G.wave >= G.wavesTotal && G.waveQueue.length === 0 && living(TEAM.ENEMY).length === 0) {
+        endGame("win", "Orange Star held the HQ through every wave!");
+      }
+    }
+
+    function endGame(outcome, reason) {
+      if (G.outcome || G.lockOutcome) return;
+      G.outcome = outcome;
+      if (outcome === "win") G.winReason = reason;
+      else G.loseReason = reason;
+      G.selectedCard = null;
+      showOverlay();
+    }
+
+    function tick(dt, forced) {
+      if (G.outcome) return;
+      if (G.paused && !forced) return;
+      G.time += dt;
+
+      let income = GOLD_PER_SEC;
+      const props = G.props || [];
+      for (let i = 0; i < props.length; i++) {
+        if (props[i].owner === TEAM.PLAYER) income += props[i].type === "hq" ? HQ_INCOME : CITY_INCOME;
+      }
+      G.goldAcc += income * dt;
+      if (G.goldAcc >= 1) {
+        const add = Math.floor(G.goldAcc);
+        G.gold += add;
+        G.goldAcc -= add;
+      }
+
+      for (const id of CARD_ORDER) {
+        if (G.cardsCd[id] > 0) G.cardsCd[id] = Math.max(0, G.cardsCd[id] - dt);
+      }
+
+      if (!G.freezeWaves) {
+        if (G.mode === "defense") {
+          if (G.wave < G.wavesTotal && G.time >= G.nextWaveAt && G.waveQueue.length === 0) {
+            queueWave(G.wave + 1);
+            G.nextWaveAt = G.time + 16;
+          }
+        } else if (G.reinforcementsLeft > 0 && G.time >= G.nextReinforceAt) {
+          const pack = ["infantry", "tank", "mech", "recon", "artillery", "bcopter", "antiair", "bomber"];
+          const n = 4 + (G.reinforcementsLeft === 1 ? 3 : 2);
+          G.waveQueue = [];
+          for (let i = 0; i < n; i++) {
+            G.waveQueue.push({ classId: pack[(Math.random() * pack.length) | 0], delay: 0.3 + i * 0.6, extra: {} });
+          }
+          G.reinforcementsLeft--;
+          G.nextReinforceAt = G.time + 22;
+          showBanner("Reinforcements!");
+        }
+
+        for (const item of G.waveQueue) item.delay -= dt;
+        const ready = G.waveQueue.filter((w) => w.delay <= 0);
+        G.waveQueue = G.waveQueue.filter((w) => w.delay > 0);
+        for (const w of ready) trySpawnEnemy(w.classId, w.extra);
+      }
+
+      HASH.rebuild(G.units);
+      if (!G.flows || G.time - (G.flowAt || -99) >= 0.2) rebuildFlows();
+
+      const thinkers = G.units.filter((u) => u.alive);
+      for (let i = 0; i < thinkers.length; i++) steerUnit(thinkers[i]);
+
+      for (let i = 0; i < thinkers.length; i++) {
+        const u = thinkers[i];
+        u.atkCd = Math.max(0, u.atkCd - dt);
+        u.flash = Math.max(0, u.flash - dt);
+        u.bob += dt * (u.flying ? 5 : 3);
+        const acc = ACCEL * dt;
+        u.vx += clamp((u._desX || 0) - u.vx, -acc, acc);
+        u.vy += clamp((u._desY || 0) - u.vy, -acc, acc);
+        tryMove(u, u.vx * dt, u.vy * dt);
+      }
+
+      resolveOverlaps();
+
+      HASH.rebuild(G.units);
+      if (!G.freezeCombat) {
+        for (let i = 0; i < thinkers.length; i++) {
+          if (thinkers[i].alive) actCombat(thinkers[i]);
+        }
+      }
+
+      for (let i = 0; i < G.units.length; i++) {
+        const u = G.units[i];
+        if (!u.alive) continue;
+        const tr = terrainAt(u.x, u.y);
+        const own = ownerAt(u.x, u.y);
+        if (tr.heal > 0 && own === u.team) {
+          u.healTileAcc += dt;
+          if (u.healTileAcc >= FORT_HEAL_EVERY) {
+            u.healTileAcc = 0;
+            if (u.hp < u.maxHp) {
+              const got = Math.min(tr.heal, u.maxHp - u.hp);
+              u.hp += got;
+              spawnFx(u.x, u.y, "+" + visHP({ hp: got, maxHp: 100 }), "#9ad4ff");
+            }
+          }
+        } else u.healTileAcc = 0;
+      }
+
+      G.units = G.units.filter((u) => u.alive);
+
+      for (const f of G.fx) f.t += dt;
+      G.fx = G.fx.filter((f) => f.t < f.life);
+      for (const f of G.flashes) f.t += dt;
+      G.flashes = G.flashes.filter((f) => f.t < f.life);
+
+      updateCapture(dt);
+      checkRout();
+      checkDefenseWin();
+
+      if (G.banner.t > 0) G.banner.t -= dt;
+    }
+
+    function measureOverlaps() {
+      const us = living();
+      let maxOverlap = 0, maxAnyOverlap = 0, pairs = 0;
+      let worst = null;
+      for (let i = 0; i < us.length; i++) {
+        for (let j = i + 1; j < us.length; j++) {
+          const a = us[i], b = us[j];
+          const d = Math.hypot(a.x - b.x, a.y - b.y);
+          const need = a.radius + b.radius;
+          const ov = need - d;
+          if (ov > maxAnyOverlap) maxAnyOverlap = ov;
+          if (!!a.flying === !!b.flying) {
+            pairs++;
+            if (ov > maxOverlap) {
+              maxOverlap = ov;
+              worst = { a: a.id, b: b.id, d: d, need: need, layer: a.flying ? "air" : "ground" };
+            }
+          }
+        }
+      }
+      return {
+        maxOverlap: Math.max(0, maxOverlap),
+        maxAnyOverlap: Math.max(0, maxAnyOverlap),
+        pairs: pairs,
+        units: us.length,
+        worst: worst
+      };
+    }
+
+    function prepareCrowdTest(opts) {
+      opts = opts || {};
+      const n = opts.count || 64;
+      newStage({ seed: opts.seed != null ? opts.seed : 12345, mode: opts.mode || "defense" });
+      G.lockOutcome = true;
+      G.freezeWaves = true;
+      G.freezeCombat = false;
+      G.waveQueue = [];
+      G.nextWaveAt = 1e9;
+      G.units = [];
+      G.nextId = 1;
+      const roster = ["infantry", "mech", "recon", "tank", "mdtank", "artillery", "antiair", "bcopter", "fighter", "bomber"];
+      let spawned = 0;
+      HASH.rebuild(G.units);
+      for (let y = 0; y < ROWS && spawned < n; y++) {
+        for (let x = 0; x < COLS && spawned < n; x++) {
+          const id = roster[spawned % roster.length];
+          const team = (spawned % 2 === 0) ? TEAM.PLAYER : TEAM.ENEMY;
+          const pos = findFreePos(id, x + 0.5, y + 0.5, 0);
+          if (!pos) continue;
+          addUnit(makeUnit(id, team, pos.x, pos.y));
+          HASH.rebuild(G.units);
+          spawned++;
+        }
+      }
+      if (spawned < n) {
+        for (let tries = 0; tries < 400 && spawned < n; tries++) {
+          const id = roster[spawned % roster.length];
+          const team = (spawned % 2 === 0) ? TEAM.PLAYER : TEAM.ENEMY;
+          const pos = findFreePos(id, (tries * 0.37) % COLS, (tries * 0.19) % ROWS, 6);
+          if (!pos) continue;
+          addUnit(makeUnit(id, team, pos.x, pos.y));
+          HASH.rebuild(G.units);
+          spawned++;
+        }
+      }
+      for (let i = 0; i < G.units.length; i++) {
+        const u = G.units[i];
+        u.maxHp = 9999;
+        u.hp = 9999;
+      }
+      rebuildFlows();
+      return { spawned: living().length };
+    }
+
+    function simulate(seconds, stepDt) {
+      const dt = stepDt || (1 / 60);
+      const steps = Math.round(seconds / dt);
+      let maxOverlap = 0, maxAnyOverlap = 0;
+      const t0 = performance.now();
+      for (let i = 0; i < steps; i++) {
+        tick(dt, true);
+        const m = measureOverlaps();
+        if (m.maxOverlap > maxOverlap) maxOverlap = m.maxOverlap;
+        if (m.maxAnyOverlap > maxAnyOverlap) maxAnyOverlap = m.maxAnyOverlap;
+      }
+      const elapsedMs = performance.now() - t0;
+      return {
+        steps: steps,
+        seconds: seconds,
+        maxOverlap: maxOverlap,
+        maxAnyOverlap: maxAnyOverlap,
+        units: living().length,
+        time: G.time,
+        elapsedMs: elapsedMs,
+        msPerTick: elapsedMs / steps
+      };
+    }
+
+    const canvas = document.getElementById("c");
+    const ctx = canvas.getContext("2d");
+    let dpr = 1;
+    const CAM = { x: 0, y: 0, zoom: 1, minZoom: 0.3, maxZoom: 2.4 };
+
+    function viewSize() {
+      return { w: canvas.clientWidth || 1, h: canvas.clientHeight || 1 };
+    }
+
+    function clampCam() {
+      const vs = viewSize();
+      const worldW = COLS * TILE, worldH = ROWS * TILE;
+      const visW = vs.w / CAM.zoom, visH = vs.h / CAM.zoom;
+      if (visW >= worldW) CAM.x = (worldW - visW) / 2;
+      else CAM.x = clamp(CAM.x, 0, worldW - visW);
+      if (visH >= worldH) CAM.y = (worldH - visH) / 2;
+      else CAM.y = clamp(CAM.y, 0, worldH - visH);
+    }
+
+    function applyWorldTransform() {
+      ctx.setTransform(dpr * CAM.zoom, 0, 0, dpr * CAM.zoom, -CAM.x * dpr * CAM.zoom, -CAM.y * dpr * CAM.zoom);
+    }
+
+    function focusOnTile(tx, ty) {
+      const vs = viewSize();
+      CAM.x = tx * TILE + TILE / 2 - (vs.w / CAM.zoom) / 2;
+      CAM.y = ty * TILE + TILE / 2 - (vs.h / CAM.zoom) / 2;
+      clampCam();
+    }
+
+    function zoomBy(factor, cx, cy) {
+      const vs = viewSize();
+      const px = (cx == null ? vs.w / 2 : cx);
+      const py = (cy == null ? vs.h / 2 : cy);
+      const wx = CAM.x + px / CAM.zoom;
+      const wy = CAM.y + py / CAM.zoom;
+      CAM.zoom = clamp(CAM.zoom * factor, CAM.minZoom, CAM.maxZoom);
+      CAM.x = wx - px / CAM.zoom;
+      CAM.y = wy - py / CAM.zoom;
+      clampCam();
+    }
+
+    function resize() {
+      const wrap = document.getElementById("stage-wrap");
+      const frame = document.getElementById("canvas-frame");
+      const status = document.getElementById("status");
+      const availW = Math.max(100, wrap.clientWidth - 4);
+      const availH = Math.max(80, wrap.clientHeight - status.offsetHeight - 8);
+      frame.style.width = availW + "px";
+      frame.style.height = availH + "px";
+      dpr = Math.min(2.5, window.devicePixelRatio || 1);
+      canvas.style.width = availW + "px";
+      canvas.style.height = availH + "px";
+      canvas.width = Math.round(availW * dpr);
+      canvas.height = Math.round(availH * dpr);
+      const worldW = COLS * TILE, worldH = ROWS * TILE;
+      CAM.minZoom = Math.min(availW / worldW, availH / worldH) * 0.98;
+      if (CAM.zoom < CAM.minZoom) CAM.zoom = CAM.minZoom;
+      clampCam();
+    }
+
+    function drawPlaceholderTile(c, terrainId, px, py, size, time) {
+      const tr = TERRAIN[terrainId];
+      const even = (((px / size) | 0) + ((py / size) | 0)) % 2 === 0;
+      c.fillStyle = tr.colors[even ? 0 : 1];
+      c.fillRect(px, py, size, size);
+      if (terrainId === T.FOREST) {
+        c.fillStyle = "#1c3f1d";
+        for (let i = 0; i < 3; i++) {
+          const ox = px + size * (0.25 + (i % 2) * 0.35);
+          const oy = py + size * (0.45 + (i * 0.12));
+          c.beginPath();
+          c.moveTo(ox, oy - size * 0.28);
+          c.lineTo(ox + size * 0.18, oy + size * 0.08);
+          c.lineTo(ox - size * 0.18, oy + size * 0.08);
+          c.closePath();
+          c.fill();
+        }
+      } else if (terrainId === T.MOUNTAIN) {
+        c.fillStyle = "#5a4a38";
+        c.beginPath();
+        c.moveTo(px + size * 0.15, py + size * 0.8);
+        c.lineTo(px + size * 0.45, py + size * 0.22);
+        c.lineTo(px + size * 0.75, py + size * 0.8);
+        c.closePath(); c.fill();
+        c.fillStyle = "#cfc4b0";
+        c.beginPath();
+        c.moveTo(px + size * 0.45, py + size * 0.22);
+        c.lineTo(px + size * 0.52, py + size * 0.36);
+        c.lineTo(px + size * 0.38, py + size * 0.36);
+        c.closePath(); c.fill();
+      } else if (terrainId === T.ROAD) {
+        c.strokeStyle = "rgba(80,70,50,0.35)";
+        c.lineWidth = 1;
+        c.setLineDash([4, 4]);
+        c.beginPath();
+        c.moveTo(px + 3, py + size / 2);
+        c.lineTo(px + size - 3, py + size / 2);
+        c.stroke();
+        c.setLineDash([]);
+      } else if (terrainId === T.RIVER || terrainId === T.SEA) {
+        c.strokeStyle = "rgba(200,230,255,0.35)";
+        c.lineWidth = 1.5;
+        for (let i = 0; i < 3; i++) {
+          const yy = py + size * (0.3 + i * 0.22);
+          c.beginPath();
+          c.moveTo(px + 3, yy + Math.sin(time * 2 + py * 0.1 + i) * 2);
+          c.quadraticCurveTo(px + size * 0.5, yy - 3, px + size - 3, yy + Math.sin(time * 2 + 1 + i) * 2);
+          c.stroke();
+        }
+      } else if (terrainId === T.CITY || terrainId === T.HQ) {
+        const tx = Math.round(px / size), ty = Math.round(py / size);
+        const pr = propAt(tx, ty);
+        const own = pr && pr.owner;
+        const wall = own === TEAM.PLAYER ? "#8a4a18" : own === TEAM.ENEMY ? "#1e3a6d" : "#6a5a3a";
+        const roof = own === TEAM.PLAYER ? "#e07020" : own === TEAM.ENEMY ? "#3d6fd9" : "#d8c8a0";
+        c.fillStyle = wall;
+        c.fillRect(px + size * 0.14, py + size * 0.32, size * 0.72, size * 0.54);
+        c.fillStyle = roof;
+        c.beginPath();
+        c.moveTo(px + size * 0.1, py + size * 0.34);
+        c.lineTo(px + size * 0.5, py + size * 0.12);
+        c.lineTo(px + size * 0.9, py + size * 0.34);
+        c.closePath(); c.fill();
+        c.fillStyle = "#1a1c22";
+        c.fillRect(px + size * 0.42, py + size * 0.55, size * 0.16, size * 0.31);
+        const flag = own === TEAM.PLAYER ? "#e07020" : own === TEAM.ENEMY ? "#2c6bc0" : "#c8c0b0";
+        c.fillStyle = "#333";
+        c.fillRect(px + size * 0.7, py + size * 0.08, 2, size * 0.22);
+        c.fillStyle = flag;
+        c.beginPath();
+        c.moveTo(px + size * 0.72, py + size * 0.08);
+        c.lineTo(px + size * 0.92, py + size * 0.14);
+        c.lineTo(px + size * 0.72, py + size * 0.2);
+        c.closePath(); c.fill();
+        if (terrainId === T.HQ) {
+          c.fillStyle = "#ffe56a";
+          c.font = "bold " + Math.floor(size * 0.22) + "px sans-serif";
+          c.textAlign = "center";
+          c.fillText("HQ", px + size * 0.5, py + size * 0.5);
+        }
+      } else {
+        c.fillStyle = "rgba(255,255,255,0.08)";
+        c.fillRect(px + size * 0.2, py + size * 0.7, 3, 2);
+        c.fillRect(px + size * 0.7, py + size * 0.3, 2, 2);
+      }
+      c.strokeStyle = "rgba(0,0,0,0.22)";
+      c.lineWidth = 1;
+      c.strokeRect(px + 0.5, py + 0.5, size - 1, size - 1);
+    }
+
+    function roundRect(c, x, y, w, h, r) {
+      c.beginPath();
+      c.moveTo(x + r, y);
+      c.arcTo(x + w, y, x + w, y + h, r);
+      c.arcTo(x + w, y + h, x, y + h, r);
+      c.arcTo(x, y + h, x, y, r);
+      c.arcTo(x, y, x + w, y, r);
+      c.closePath();
+    }
+
+    function drawPlaceholderUnit(c, unit, px, py, size) {
+      const bob = Math.sin(unit.bob) * (unit.flying ? 3.2 : 1.0);
+      const cx = px + size / 2;
+      const cy = py + size / 2 + bob - 2 - (unit.flying ? 7 : 0);
+      const body = size * 0.90;
+      const teamCol = unit.team === TEAM.PLAYER ? TEAM_COL.player : TEAM_COL.enemy;
+      c.save();
+      if (unit.flash > 0) c.globalAlpha = 0.65 + Math.sin(unit.flash * 40) * 0.35;
+      c.fillStyle = "rgba(0,0,0,0.3)";
+      c.beginPath(); c.ellipse(cx, py + size * 0.82, size * 0.22, size * 0.08, 0, 0, Math.PI * 2); c.fill();
+
+      c.fillStyle = unit.color;
+      c.strokeStyle = teamCol;
+      c.lineWidth = 3;
+      const s = unit.shape;
+      if (s === "circle") {
+        c.beginPath(); c.arc(cx, cy, body / 2, 0, Math.PI * 2); c.fill(); c.stroke();
+      } else if (s === "diamond") {
+        c.beginPath();
+        c.moveTo(cx, cy - body / 2); c.lineTo(cx + body / 2, cy);
+        c.lineTo(cx, cy + body / 2); c.lineTo(cx - body / 2, cy);
+        c.closePath(); c.fill(); c.stroke();
+      } else if (s === "wide") {
+        roundRect(c, cx - body * 0.55, cy - body * 0.4, body * 1.1, body * 0.8, 5); c.fill(); c.stroke();
+      } else {
+        roundRect(c, cx - body / 2, cy - body / 2, body, body, 6); c.fill(); c.stroke();
+      }
+      if (unit.flying) {
+        c.fillStyle = "rgba(255,255,255,0.85)";
+        c.beginPath(); c.ellipse(cx - body * 0.5, cy - 2, size * 0.14, size * 0.08, -0.4, 0, Math.PI * 2); c.fill();
+        c.beginPath(); c.ellipse(cx + body * 0.5, cy - 2, size * 0.14, size * 0.08, 0.4, 0, Math.PI * 2); c.fill();
+      }
+      c.fillStyle = unit.color === "#e8e0c8" ? "#2a2a30" : "#fff";
+      c.font = "bold " + Math.floor(size * 0.36) + "px Trebuchet MS, Segoe UI, sans-serif";
+      c.textAlign = "center"; c.textBaseline = "middle";
+      c.shadowColor = "rgba(0,0,0,0.6)"; c.shadowBlur = 2;
+      c.fillText(unit.letter, cx, cy + 1);
+      c.shadowBlur = 0;
+      if (unit.isBoss) {
+        c.fillStyle = "#e6c35c";
+        c.font = "bold " + Math.floor(size * 0.22) + "px sans-serif";
+        c.fillText("*", cx, cy - body / 2 - 2);
+      }
+      c.restore();
+
+      const badge = visHP(unit);
+      const bs = Math.max(12, size * 0.36);
+      const bx = px + size - bs - 1, by = py + size - bs - 1;
+      c.fillStyle = badge <= 3 ? "#8a2018" : "#1a1c18";
+      c.fillRect(bx, by, bs, bs);
+      c.strokeStyle = teamCol;
+      c.lineWidth = 1.5;
+      c.strokeRect(bx + 0.5, by + 0.5, bs - 1, bs - 1);
+      c.fillStyle = badge <= 3 ? "#ffb0a8" : "#f3ead8";
+      c.font = "bold " + Math.floor(bs * 0.72) + "px Trebuchet MS, sans-serif";
+      c.textAlign = "center";
+      c.textBaseline = "middle";
+      c.shadowBlur = 0;
+      c.fillText(String(badge), bx + bs / 2, by + bs / 2 + 0.5);
+    }
+
+    function drawHpBar(c, unit, px, py, size) {
+      const badge = visHP(unit);
+      const bs = Math.max(12, size * 0.36);
+      const bx = px + size - bs - 1, by = py + size - bs - 1;
+      c.fillStyle = badge <= 3 ? "#8a2018" : "#1a1c18";
+      c.fillRect(bx, by, bs, bs);
+      c.strokeStyle = teamCol;
+      c.lineWidth = 1.5;
+      c.strokeRect(bx + 0.5, by + 0.5, bs - 1, bs - 1);
+      c.fillStyle = badge <= 3 ? "#ffb0a8" : "#f3ead8";
+      c.font = "bold " + Math.floor(bs * 0.72) + "px Trebuchet MS, sans-serif";
+      c.textAlign = "center";
+      c.textBaseline = "middle";
+      c.shadowBlur = 0;
+      c.fillText(String(badge), bx + bs / 2, by + bs / 2 + 0.5);
+    }
+
+    ASSETS.drawTile = function (c, terrainId, px, py, size, time) {
+      const tr = TERRAIN[terrainId];
+      if (ASSETS.useSprites && ASSETS.tileSheet && tr) {
+        const rec = ASSETS.tiles[tr.key];
+        if (rec) {
+          c.drawImage(ASSETS.tileSheet, rec.x, rec.y, rec.w, rec.h, px, py, size, size);
+          return;
+        }
+      }
+      drawPlaceholderTile(c, terrainId, px, py, size, time);
+    };
+
+    ASSETS.drawUnit = function (c, unit, px, py, size) {
+      if (ASSETS.useSprites && ASSETS.unitSheet) {
+        const rec = ASSETS.units[unit.classId] && ASSETS.units[unit.classId][unit.team];
+        if (rec) {
+          c.drawImage(ASSETS.unitSheet, rec.x, rec.y, rec.w, rec.h, px, py, size, size);
+          drawHpBar(c, unit, px, py, size);
+          return;
+        }
+      }
+      drawPlaceholderUnit(c, unit, px, py, size);
+    };
+
+    function render() {
+      const time = G.time;
+      const vs = viewSize();
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.clearRect(0, 0, vs.w, vs.h);
+      applyWorldTransform();
+      const x0 = clamp(Math.floor(CAM.x / TILE) - 1, 0, COLS - 1);
+      const y0 = clamp(Math.floor(CAM.y / TILE) - 1, 0, ROWS - 1);
+      const x1 = clamp(Math.ceil((CAM.x + vs.w / CAM.zoom) / TILE) + 1, 0, COLS);
+      const y1 = clamp(Math.ceil((CAM.y + vs.h / CAM.zoom) / TILE) + 1, 0, ROWS);
+      if (G.map && G.map.length) {
+        for (let y = y0; y < y1; y++) {
+          for (let x = x0; x < x1; x++) {
+            ASSETS.drawTile(ctx, G.map[y][x], x * TILE, y * TILE, TILE, time);
+          }
+        }
+      }
+
+      if (G.selectedCard && !G.outcome) {
+        for (let y = 0; y < ROWS; y++) {
+          for (let x = 0; x <= deployMaxX(); x++) {
+            if (!isDeployTile(x, y, G.selectedCard)) continue;
+            const pulse = 0.22 + Math.sin(performance.now() / 280) * 0.1;
+            ctx.fillStyle = "rgba(224,112,32," + pulse + ")";
+            ctx.fillRect(x * TILE, y * TILE, TILE, TILE);
+            ctx.strokeStyle = "rgba(255,200,120,0.8)";
+            ctx.lineWidth = 2;
+            ctx.strokeRect(x * TILE + 2, y * TILE + 2, TILE - 4, TILE - 4);
+          }
+        }
+      }
+
+      if (G.seize.team && G.seize.t > 0) {
+        const cx = G.seize.x * TILE + TILE / 2;
+        const cy = G.seize.y * TILE + TILE / 2;
+        const need = G.seize.need || CAPTURE_NEED;
+        const p = clamp(G.seize.t / need, 0, 1);
+        ctx.beginPath();
+        ctx.strokeStyle = G.seize.team === TEAM.PLAYER ? "#e07020" : "#2c6bc0";
+        ctx.lineWidth = 4;
+        ctx.arc(cx, cy, TILE * 0.42, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * p);
+        ctx.stroke();
+      }
+
+      for (const f of G.flashes) {
+        const a = 1 - f.t / f.life;
+        ctx.strokeStyle = f.team === "heal" ? "rgba(120,255,160," + a + ")" :
+          f.team === TEAM.PLAYER ? "rgba(255,180,80," + a + ")" : "rgba(120,170,255," + a + ")";
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(f.x0 * TILE, f.y0 * TILE);
+        ctx.lineTo(f.x1 * TILE, f.y1 * TILE);
+        ctx.stroke();
+      }
+
+      const drawn = G.units.slice().sort((a, b) => (!!a.flying - !!b.flying) || a.y - b.y || a.x - b.x);
+      for (const u of drawn) {
+        const size = u.radius * 2 * TILE;
+        const px = u.x * TILE - size / 2;
+        const py = u.y * TILE - size / 2;
+        if (G.selectedUnit && G.selectedUnit.id === u.id) {
+          ctx.strokeStyle = "#ffe56a";
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.arc(u.x * TILE, u.y * TILE, size / 2 + 3, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+        ASSETS.drawUnit(ctx, u, px, py, size);
+      }
+
+      for (const f of G.fx) {
+        const k = f.t / f.life;
+        ctx.globalAlpha = 1 - k;
+        ctx.fillStyle = f.color;
+        ctx.font = "bold 14px Trebuchet MS, Segoe UI, sans-serif";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.strokeStyle = "rgba(0,0,0,0.55)";
+        ctx.lineWidth = 3;
+        const x = f.x, y = f.y - k * 22;
+        ctx.strokeText(f.text, x, y);
+        ctx.fillText(f.text, x, y);
+        ctx.globalAlpha = 1;
+      }
+
+      if (G.banner.t > 0 || (G.paused && !G.outcome)) {
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        if (G.banner.t > 0) {
+          ctx.globalAlpha = Math.min(1, G.banner.t / 0.3, (G.banner.t < 0.4 ? G.banner.t / 0.4 : 1));
+          ctx.fillStyle = "rgba(20,14,8,0.75)";
+          ctx.fillRect(0, vs.h * 0.38, vs.w, 44);
+          ctx.fillStyle = "#e8b84a";
+          ctx.font = "bold 22px Palatino, Georgia, serif";
+          ctx.textAlign = "center";
+          ctx.textBaseline = "middle";
+          ctx.fillText(G.banner.text, vs.w / 2, vs.h * 0.38 + 22);
+          ctx.globalAlpha = 1;
+        }
+        if (G.paused && !G.outcome) {
+          ctx.fillStyle = "rgba(8,10,16,0.28)";
+          ctx.fillRect(0, 0, vs.w, vs.h);
+          ctx.fillStyle = "#f3ead8";
+          ctx.font = "bold 20px Palatino, Georgia, serif";
+          ctx.textAlign = "center";
+          ctx.fillText("Paused", vs.w / 2, vs.h / 2);
+        }
+      }
+    }
+
+    const els = {
+      gold: document.getElementById("gold"),
+      wave: document.getElementById("wave"),
+      mode: document.getElementById("modeBadge"),
+      objective: document.getElementById("objective"),
+      status: document.getElementById("status"),
+      cards: document.getElementById("cards"),
+      pause: document.getElementById("btnPause"),
+      speed: document.getElementById("btnSpeed"),
+      overlay: document.getElementById("overlay"),
+      modal: document.getElementById("modal"),
+      toast: document.getElementById("toast"),
+      help: document.getElementById("help")
+    };
+
+    function buildCards() {
+      els.cards.innerHTML = "";
+      for (const id of CARD_ORDER) {
+        const c = CLASSES[id];
+        const el = document.createElement("button");
+        el.type = "button";
+        el.className = "card";
+        el.dataset.id = id;
+        const ink = c.color === "#e8e0c8" ? "#222" : "#fff";
+        const bdr = c.color === "#e8e0c8" ? "#aaa" : "#d8e4ff";
+        el.innerHTML =
+          "<div class=\"glyph\" style=\"background:" + c.color + ";border-color:" + bdr + ";color:" + ink + "\">" + c.letter + "</div>" +
+          "<div class=\"name\">" + c.name + "</div>" +
+          "<div class=\"meta\">" + c.cost + "g</div>" +
+          "<div class=\"sub\">" + wpnLabel(c) + "</div>" +
+          "<div class=\"cd\" hidden></div>";
+        el.addEventListener("click", function (e) {
+          e.preventDefault();
+          onCardTap(id);
+        });
+        els.cards.appendChild(el);
+      }
+    }
+
+    function wpnLabel(c) {
+      const bits = [c.moveType];
+      if (c.capturer) bits.push("capture");
+      if (c.indirect) bits.push("R2-3");
+      else if (!c.canHitGround) bits.push("air only");
+      else if (!c.canHitAir && c.flying) bits.push("ground");
+      return bits.join(" · ");
+    }
+
+    function onCardTap(id) {
+      if (G.outcome) return;
+      if (G.selectedCard === id) { G.selectedCard = null; refreshCards(); return; }
+      if (!canAfford(id)) {
+        const c = CLASSES[id];
+        if (G.cardsCd[id] > 0) toast("Cooldown " + Math.ceil(G.cardsCd[id]) + "s");
+        else if (G.gold < c.cost) toast("Need " + c.cost + " funds");
+        else if (countClass(TEAM.PLAYER, id) >= c.cap) toast(c.name + " cap reached");
+        return;
+      }
+      G.selectedCard = id;
+      G.selectedUnit = null;
+      refreshCards();
+      setStatus("Tap a glowing tile to deploy " + CLASSES[id].name + " (" + CLASSES[id].cost + "g).");
+    }
+
+    function refreshCards() {
+      const nodes = els.cards.querySelectorAll(".card");
+      nodes.forEach((el) => {
+        const id = el.dataset.id;
+        const cd = G.cardsCd[id] || 0;
+        const ok = canAfford(id) && !G.outcome;
+        el.classList.toggle("selected", G.selectedCard === id);
+        el.classList.toggle("disabled", !ok && G.selectedCard !== id);
+        const overlay = el.querySelector(".cd");
+        if (cd > 0) {
+          overlay.hidden = false;
+          overlay.textContent = Math.ceil(cd);
+        } else overlay.hidden = true;
+      });
+    }
+
+    function refreshHud() {
+      els.gold.textContent = String(Math.floor(G.gold));
+      if (G.mode === "defense") els.wave.textContent = "Wave " + G.wave + "/" + G.wavesTotal;
+      else {
+        const left = living(TEAM.ENEMY).length;
+        const r = G.reinforcementsLeft;
+        els.wave.textContent = left + " enemy" + (left === 1 ? "" : "s") + (r ? " +" + r + " wave" : "");
+      }
+      els.mode.textContent = G.mode === "attack" ? "Attack" : "Defense";
+      els.mode.className = "badge " + G.mode;
+      const cities = (G.props || []).filter((p) => p.owner === TEAM.PLAYER).length;
+      els.objective.textContent = G.mode === "attack"
+        ? "Orange Star — capture Blue Moon HQ or rout  ·  cities " + cities
+        : "Hold HQ for " + G.wavesTotal + " waves  ·  cities " + cities;
+      els.pause.textContent = G.paused ? "Resume" : "Pause";
+      els.pause.classList.toggle("on", G.paused);
+      els.speed.textContent = G.speed + "\u00d7";
+      els.speed.classList.toggle("on", G.speed > 1);
+      refreshCards();
+    }
+
+    function setStatus(t) { els.status.textContent = t; }
+
+    let toastTimer = 0;
+    function toast(msg) {
+      els.toast.textContent = msg;
+      els.toast.classList.add("show");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => els.toast.classList.remove("show"), 1200);
+    }
+
+    function showBanner(text) { G.banner.text = text; G.banner.t = 2.2; }
+
+    function unitInfo(u) {
+      const tr = terrainAt(u.x, u.y);
+      const side = u.team === TEAM.PLAYER ? "Orange Star" : "Blue Moon";
+      return side + " " + u.name +
+        "  HP " + visHP(u) + "/10" +
+        "  " + u.moveType +
+        (u.capturer ? "  capture" : "") +
+        (u.indirect ? "  indirect " + u.rangeMin + "–" + u.rangeMax : "") +
+        "  on " + tr.name + (tr.stars ? "  (" + tr.stars + "★ def)" : "  (0★)");
+    }
+
+    function pickUnit(x, y) {
+      let best = null, bestD = 1e9;
+      for (const u of G.units) {
+        if (!u.alive) continue;
+        const d = Math.hypot(u.x - x, u.y - y);
+        const hitR = Math.max(u.radius, 0.36);
+        if (d <= hitR && (d < bestD || (best && !best.flying && u.flying && d < hitR))) {
+          best = u; bestD = d;
+        }
+      }
+      return best;
+    }
+
+    function tileInfo(wx, wy) {
+      const x = Math.floor(wx), y = Math.floor(wy);
+      if (!inBounds(x, y)) return;
+      const u = pickUnit(wx, wy);
+      if (u) { G.selectedUnit = u; setStatus(unitInfo(u)); return; }
+      G.selectedUnit = null;
+      const tr = TERRAIN[G.map[y][x]];
+      const pr = propAt(x, y);
+      const own = pr ? (pr.owner === TEAM.PLAYER ? "Orange Star" : pr.owner === TEAM.ENEMY ? "Blue Moon" : "neutral") : "";
+      setStatus(tr.name + (tr.stars != null ? " · " + tr.stars + "★ def" : "") +
+        (tr.cost && tr.cost.foot ? " · foot " + tr.cost.foot : " · no ground") +
+        (pr ? " · " + own + (pr.cap > 0 ? "  capture " + Math.floor(pr.cap) + "/" + CAPTURE_NEED : "") : "") +
+        (G.map[y][x] === T.HQ ? (x === G.throne.x ? " · capture to win (Attack)" : " · protect this HQ") : ""));
+    }
+
+    function eventToWorld(e) {
+      const r = canvas.getBoundingClientRect();
+      const sx = e.clientX - r.left;
+      const sy = e.clientY - r.top;
+      const wx = CAM.x + sx / CAM.zoom;
+      const wy = CAM.y + sy / CAM.zoom;
+      return { x: wx / TILE, y: wy / TILE, tx: Math.floor(wx / TILE), ty: Math.floor(wy / TILE), sx: sx, sy: sy };
+    }
+
+    const drag = { on: false, panned: false, x: 0, y: 0, camX: 0, camY: 0, id: null };
+    let pinch = null;
+
+    function onTap(w) {
+      if (!inBounds(w.tx, w.ty)) return;
+      if (G.selectedCard && !G.outcome) {
+        const res = tryDeploy(G.selectedCard, w.tx, w.ty);
+        if (res.ok) {
+          G.selectedCard = null;
+          refreshHud();
+          setStatus("Deployed. Funds " + Math.floor(G.gold) + ".");
+        } else {
+          const u = pickUnit(w.x, w.y);
+          if (u) { G.selectedUnit = u; setStatus(unitInfo(u)); }
+          else tileInfo(w.x, w.y);
+        }
+        return;
+      }
+      tileInfo(w.x, w.y);
+    }
+
+    canvas.addEventListener("pointerdown", function (e) {
+      if (e.pointerType !== "touch" && e.button !== 0) return;
+      drag.on = true; drag.panned = false; drag.x = e.clientX; drag.y = e.clientY;
+      drag.camX = CAM.x; drag.camY = CAM.y; drag.id = e.pointerId;
+      try { canvas.setPointerCapture(e.pointerId); } catch (err) {}
+    });
+    canvas.addEventListener("pointermove", function (e) {
+      if (!drag.on || e.pointerId !== drag.id || pinch) return;
+      const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+      if (!drag.panned && Math.hypot(dx, dy) < 8) return;
+      drag.panned = true;
+      CAM.x = drag.camX - dx / CAM.zoom;
+      CAM.y = drag.camY - dy / CAM.zoom;
+      clampCam();
+    });
+    function endDrag(e) {
+      if (!drag.on || (e && e.pointerId !== drag.id)) return;
+      if (!drag.panned) onTap(eventToWorld(e));
+      drag.on = false; drag.panned = false; drag.id = null;
+    }
+    canvas.addEventListener("pointerup", endDrag);
+    canvas.addEventListener("pointercancel", function (e) { if (e.pointerId === drag.id) { drag.on = false; drag.id = null; } });
+
+    canvas.addEventListener("wheel", function (e) {
+      e.preventDefault();
+      const r = canvas.getBoundingClientRect();
+      zoomBy(e.deltaY < 0 ? 1.12 : 0.89, e.clientX - r.left, e.clientY - r.top);
+    }, { passive: false });
+
+    canvas.addEventListener("touchstart", function (e) {
+      if (e.touches.length === 2) {
+        const a = e.touches[0], b = e.touches[1];
+        pinch = {
+          dist: Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY),
+          zoom: CAM.zoom,
+          mx: ((a.clientX + b.clientX) / 2) - canvas.getBoundingClientRect().left,
+          my: ((a.clientY + b.clientY) / 2) - canvas.getBoundingClientRect().top
+        };
+        drag.on = false;
+      }
+    }, { passive: true });
+    canvas.addEventListener("touchmove", function (e) {
+      if (!pinch || e.touches.length !== 2) return;
+      e.preventDefault();
+      const a = e.touches[0], b = e.touches[1];
+      const dist = Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY);
+      const r = canvas.getBoundingClientRect();
+      const mx = (a.clientX + b.clientX) / 2 - r.left;
+      const my = (a.clientY + b.clientY) / 2 - r.top;
+      const factor = dist / (pinch.dist || 1);
+      CAM.zoom = pinch.zoom;
+      zoomBy(factor, pinch.mx, pinch.my);
+    }, { passive: false });
+    canvas.addEventListener("touchend", function (e) {
+      if (e.touches.length < 2) pinch = null;
+    });
+
+    els.pause.addEventListener("click", () => { if (!G.outcome) { G.paused = !G.paused; refreshHud(); } });
+    els.speed.addEventListener("click", () => { G.speed = G.speed === 1 ? 2 : 1; refreshHud(); });
+    document.getElementById("btnZoomIn").addEventListener("click", () => zoomBy(1.2));
+    document.getElementById("btnZoomOut").addEventListener("click", () => zoomBy(1 / 1.2));
+    document.getElementById("btnHelp").addEventListener("click", () => els.help.classList.add("show"));
+    document.getElementById("btnHelpClose").addEventListener("click", () => els.help.classList.remove("show"));
+    els.help.addEventListener("click", (e) => { if (e.target === els.help) els.help.classList.remove("show"); });
+    document.getElementById("btnNew").addEventListener("click", () => newStage());
+
+    function showOverlay() {
+      const win = G.outcome === "win";
+      els.modal.innerHTML =
+        "<h2 style=\"color:" + (win ? "#e6c35c" : "#e0564c") + "\">" + (win ? "Victory" : "Defeat") + "</h2>" +
+        "<p>" + (win ? G.winReason : G.loseReason) + "</p>" +
+        "<div class=\"row\">" +
+        "<button class=\"btn\" id=\"btnRetry\" type=\"button\">Retry map</button>" +
+        "<button class=\"btn\" id=\"btnAgain\" type=\"button\">New Stage</button>" +
+        "</div>";
+      els.overlay.classList.add("show");
+      document.getElementById("btnRetry").onclick = () => { els.overlay.classList.remove("show"); newStage({ seed: G.seed, mode: G.mode }); };
+      document.getElementById("btnAgain").onclick = () => { els.overlay.classList.remove("show"); newStage(); };
+    }
+
+    function hideOverlay() { els.overlay.classList.remove("show"); }
+
+    function newStage(opts) {
+      opts = opts || {};
+      const seed = opts.seed != null ? (opts.seed >>> 0) : ((Math.random() * 0xffffffff) >>> 0);
+      const mode = opts.mode || (Math.random() < 0.5 ? "attack" : "defense");
+      const rng = mulberry32(seed);
+      const gen = generateMap(rng, mode);
+      G.seed = seed;
+      G.rng = rng;
+      G.mode = mode;
+      G.map = gen.map;
+      G.base = gen.base;
+      G.throne = gen.throne;
+      G.props = (gen.props || []).map(function (q) { return { x: q.x, y: q.y, type: q.type, owner: q.owner, cap: 0, capTeam: null }; });
+      G.units = [];
+      G.nextId = 1;
+      G.gold = START_GOLD;
+      G.goldAcc = 0;
+      G.time = 0;
+      G.paused = false;
+      G.outcome = null;
+      G.loseReason = "";
+      G.winReason = "";
+      G.selectedCard = null;
+      G.selectedUnit = null;
+      G.cardsCd = {};
+      CARD_ORDER.forEach((id) => { G.cardsCd[id] = 0; });
+      G.fx = [];
+      G.flashes = [];
+      G.wave = 0;
+      G.wavesTotal = DEFENSE_WAVES;
+      G.waveQueue = [];
+      G.nextWaveAt = 8;
+      G.reinforcementsLeft = 0;
+      G.nextReinforceAt = 0;
+      G.seize = { team: null, t: 0, x: 0, y: 0 };
+      G.banner = { text: "", t: 0 };
+      G.flows = null;
+      G.flowAt = -99;
+      G.lockOutcome = false;
+      G.freezeWaves = false;
+      G.freezeCombat = false;
+      hideOverlay();
+      if (mode === "attack") placeAttackDefenders(rng);
+      showBanner(mode === "attack" ? "ATTACK  ·  Capture the Blue Moon HQ" : "DEFENSE  ·  Hold Orange Star HQ");
+      refreshHud();
+      setStatus(mode === "attack"
+        ? "Attack — deploy on the left, capture the Blue Moon HQ or rout them. Drag to pan, +/− to zoom."
+        : "Defense — deploy on the left, hold your HQ for " + DEFENSE_WAVES + " waves. Drag to pan, +/− to zoom.");
+      if (typeof focusOnTile === "function") {
+        const z = CAM.minZoom > 0 ? Math.min(CAM.maxZoom, CAM.minZoom * 1.35) : CAM.zoom;
+        CAM.zoom = z;
+        focusOnTile(G.base.x, G.base.y);
+      }
+    }
+
+    let last = performance.now();
+    let acc = 0;
+    const STEP = 1000 / 60;
+
+    function frame(now) {
+      const real = Math.min(0.1, (now - last) / 1000);
+      last = now;
+      if (!G.paused && !G.outcome) acc += real * G.speed * 1000;
+      while (acc >= STEP) {
+        tick(STEP / 1000);
+        acc -= STEP;
+      }
+      render();
+      refreshHud();
+      requestAnimationFrame(frame);
+    }
+
+    window.__AW_PVZ__ = {
+      version: "0.2",
+      assets: ASSETS,
+      classes: CLASSES,
+      COLS: COLS,
+      ROWS: ROWS,
+      newStage: newStage,
+      tryDeploy: tryDeploy,
+      canAfford: canAfford,
+      isDeployTile: isDeployTile,
+      setPaused: function (v) { G.paused = !!v; },
+      setSpeed: function (v) { G.speed = v; },
+      tick: tick,
+      measureOverlaps: measureOverlaps,
+      prepareCrowdTest: prepareCrowdTest,
+      simulate: simulate,
+      getState: function () {
+        return {
+          seed: G.seed,
+          mode: G.mode,
+          gold: G.gold,
+          time: G.time,
+          paused: G.paused,
+          speed: G.speed,
+          outcome: G.outcome,
+          winReason: G.winReason,
+          loseReason: G.loseReason,
+          wave: G.wave,
+          wavesTotal: G.wavesTotal,
+          unitCount: G.units.length,
+          player: living(TEAM.PLAYER).map(brief),
+          enemy: living(TEAM.ENEMY).map(brief),
+          base: G.base,
+          throne: G.throne,
+          selectedCard: G.selectedCard,
+          map: G.map
+        };
+      },
+      findDeployTile: function (classId) {
+        for (let y = 0; y < ROWS; y++) {
+          for (let x = 0; x <= deployMaxX(); x++) {
+            if (isDeployTile(x, y, classId)) return { x, y };
+          }
+        }
+        return null;
+      }
+    };
+
+    function brief(u) {
+      return { id: u.id, classId: u.classId, team: u.team, x: u.x, y: u.y, hp: u.hp, maxHp: u.maxHp, alive: u.alive, radius: u.radius, flying: u.flying };
+    }
+
+    window.addEventListener("resize", resize);
+    window.addEventListener("orientationchange", () => setTimeout(resize, 120));
+    document.addEventListener("visibilitychange", () => { last = performance.now(); });
+    document.addEventListener("keydown", (e) => {
+      if (e.key === " " || e.key === "p" || e.key === "P") {
+        e.preventDefault();
+        if (!G.outcome) { G.paused = !G.paused; refreshHud(); }
+      } else if (e.key === "1") G.speed = 1;
+      else if (e.key === "2") G.speed = 2;
+      else if (e.key === "Escape") { G.selectedCard = null; refreshCards(); }
+    });
+
+    buildCards();
+    newStage();
+    resize();
+    if (G.base) focusOnTile(G.base.x, G.base.y);
+    requestAnimationFrame(function (t) { last = t; requestAnimationFrame(frame); });
+  })();
+  </script>
+</body>
+</html>
